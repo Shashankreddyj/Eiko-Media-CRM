@@ -1,0 +1,9 @@
+node_modules
+client/dist
+.git
+.env
+data
+uploads
+backups
+tests
+*.docx

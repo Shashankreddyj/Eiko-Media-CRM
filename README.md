@@ -1,0 +1,107 @@
+# Eiko Media CRM
+
+A production-ready CRM for Eiko Media with two separated workspaces:
+
+* **Internal CRM** – companies, contacts, research & qualification, outreach timeline, pipeline board, tasks & follow-ups, client accounts, projects, reports/exports, users & roles, audit log, settings.
+* **Client Portal** – each client organization sees only the projects, milestones, tasks, updates, reports, files and company/contact records that Eiko has **explicitly shared**, with Client Admin / Member / Viewer roles.
+
+Opening the deployed URL launches the working CRM sign-in page directly (the Node server serves the built web app and the API from one origin).
+
+## Stack
+
+| Layer | Choice |
+|---|---|
+| Frontend | React 19 + Vite, hand-built design system (no UI-kit runtime), accessible components, dependency-free SVG charts |
+| API | Node 22 + Express 5, versioned REST under `/api/v1`, Zod validation, consistent `{data, meta}` / `{error:{code,message,details}}` envelopes |
+| Database | SQLite (WAL, foreign keys, CHECK constraints, partial unique indexes) via `better-sqlite3`, SQL migrations in `server/db/migrations` |
+| Security | bcrypt, DB-backed sessions (hashed tokens), CSRF token + Origin check, Helmet CSP/HSTS, rate limiting, account lockout, audit log |
+| Tests | Vitest + Supertest (unit, integration, security and end-to-end workflow tests) |
+
+## Quick start (local)
+
+```bash
+npm install
+cp .env.example .env          # set ADMIN_EMAIL / ADMIN_PASSWORD, NODE_ENV=development
+npm run dev                   # API on :3000, web app on http://localhost:5173
+```
+
+On first start an admin is created from `ADMIN_EMAIL` / `ADMIN_PASSWORD`. Want sample data? Set `SEED_DEMO=true` (or run `npm run seed:demo`) – demo users share the password `Demo!Passw0rd1`:
+
+| Role | Email |
+|---|---|
+| Super Admin | `admin@eiko-demo.test` (or your `ADMIN_EMAIL`) |
+| Sales / Research | `sales@eiko-demo.test` |
+| Delivery / Analyst | `delivery@eiko-demo.test` (assigned to Northwind only) |
+| Client Admin / Member / Viewer | `admin@northwind.test`, `member@northwind.test`, `viewer@northwind.test` |
+
+**Never enable `SEED_DEMO` on a real instance.**
+
+## Production build & run
+
+```bash
+npm ci
+npm run build                 # builds client/dist
+NODE_ENV=production npm start # serves API + web app on $PORT
+```
+
+Create an admin without env vars: `npm run create-admin -- you@company.com "Your Name" "StrongPassw0rd"`.
+
+## Deploy from a Git repository
+
+1. Push this folder to GitHub/GitLab (`git init && git add . && git commit -m "Eiko CRM" && git remote add origin <url> && git push -u origin main`).
+2. **Render** – *New → Blueprint*, pick the repo (uses `render.yaml`: Docker build, 5 GB persistent disk at `/data`, `/healthz` health check). Set `APP_URL`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` when prompted. The resulting `https://…onrender.com` URL opens the CRM sign-in page.
+   **Railway / Fly.io / any Docker host** – the included `Dockerfile` works unchanged; mount a persistent volume at `/data` and set the same variables.
+3. Sign in with the bootstrap admin, change the password under *Account*, then **remove `ADMIN_PASSWORD`** from the environment.
+
+> SQLite stores everything in one file on the persistent volume, so run **a single instance** (vertical scaling is plenty for a CRM of this size). Everything database-related is isolated in `server/db` and `server/routes` queries if you later need PostgreSQL.
+
+### Environment variables
+
+See [`.env.example`](.env.example) – every setting is documented there. Secrets (admin password, SMTP credentials) are read from the environment only; nothing sensitive is bundled into the frontend.
+
+### Email
+
+Without `SMTP_*`, invitations and password resets still work: the admin (or Client Admin) is shown a single-use link to share. With SMTP configured, the same links are emailed. (Automated outreach email is intentionally out of scope per the PRD.)
+
+## Backups, logging, monitoring
+
+* `npm run backup` – consistent online snapshot of the database (SQLite backup API) plus a copy of uploads into `BACKUP_DIR`, keeping the newest `BACKUP_RETAIN` copies. Schedule it (cron, Render cron job, `docker exec`). Restore = stop the app, copy a backup over `DATABASE_PATH` (and uploads), start the app; pending migrations apply automatically.
+* Structured JSON logs (pino) with request IDs; cookies, auth headers and passwords are redacted.
+* `GET /healthz` (liveness) and `GET /readyz` (database check) for load balancers and uptime monitors.
+* Business/security events are stored in the in-app **Audit log** (sign-ins, failures/lockouts, record edits with before/after, role changes, sharing, exports, imports, client portal access).
+
+## Security model
+
+* **Server-side RBAC, deny by default** – `server/lib/permissions.js` is the single permission matrix; every route declares the permission it needs. The UI only hides controls for convenience.
+* **Tenant isolation** – client users are bound to one `org_id` stored on their user record. Portal routes take the organization **only from the session** (never from the request), filter every query by it, and select an explicit whitelist of columns. Project access for Members/Viewers is per-project. Another organization's records answer `404`, indistinguishable from "does not exist". Client-owned tables carry `org_id`; client roles are enforced by a database CHECK to require an organization and internal roles to have none.
+* **Internal research stays private** – client-visible flags default to `0`; companies/contacts reach a client only through explicit `record_shares`; files, updates, tasks and milestones need `client_visible = 1`.
+* **Delivery users** only reach clients they are assigned to (and the company records linked to them).
+* **Auth** – bcrypt (cost 12), password policy, 5-failure lockout (15 min), login rate limit, session cookie `HttpOnly; SameSite=Lax; Secure` (production), idle + absolute expiry, sessions revoked on password change, role change or deactivation; password reset/invite tokens are single-use, hashed at rest and time-limited; reset requests never reveal whether an account exists.
+* **CSRF / XSS / injection** – per-session CSRF token header + strict Origin check; strict CSP (`default-src 'self'`), React output escaping, control-character stripping; all SQL is parameterised and sort/filter columns are allow-listed; CSV/XLSX exports neutralise spreadsheet formulas.
+* **Files** – extension allow-list, size limit, random storage names, served only through an authenticated, per-request-authorised route with `nosniff`, sandbox CSP and `attachment` disposition.
+* **Privacy** – contacts carry source URL, verification status/date, lawful-basis note and an opt-out flag; "verified" cannot be set without a source; imports are always saved as unverified; archive/restore instead of destructive deletes.
+
+## Project layout
+
+```
+server/            Express API
+  routes/          auth, companies, contacts, tasks, clients, projects, portal, users, reports, import, settings, files
+  lib/             permissions, scope (tenant/assignment filters), audit, validation, exports, files, tokens
+  db/migrations/   SQL schema (applied automatically at startup, or `npm run migrate`)
+  scripts/         backup, create-admin, demo data
+client/src/        React app (pages/ = internal CRM, portal/ = client portal)
+tests/             unit, security/RBAC/tenant-isolation, workflow tests
+```
+
+## Quality gates
+
+```bash
+npm test          # 60+ tests: unit, API integration, RBAC, tenant isolation, CSRF/lockout, imports/exports, full won→client→portal flow
+npm run build     # production bundle
+npm run validate  # both – also run by .github/workflows/ci.yml
+```
+
+## Known notes
+
+* `npm audit` reports advisories in transitive dependencies of `exceljs` (archive/glob utilities). The app only reads/writes XLSX in memory and never extracts archives to disk, so those code paths are not reachable; CI blocks on critical findings. Swap the XLSX library if your policy requires a clean audit.
+* Reminders are shown as due-today/overdue indicators in the app (no email/push automation, per the PRD's MVP scope).

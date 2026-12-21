@@ -1,0 +1,28 @@
+# One-click deploy on Render (https://render.com): New → Blueprint → select this repository.
+# SQLite needs a persistent disk, so run a single instance.
+services:
+  - type: web
+    name: eiko-media-crm
+    runtime: docker
+    plan: starter
+    healthCheckPath: /healthz
+    autoDeploy: true
+    disk:
+      name: crm-data
+      mountPath: /data
+      sizeGB: 5
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: APP_URL
+        sync: false          # e.g. https://eiko-media-crm.onrender.com
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: DATABASE_PATH
+        value: /data/eiko-crm.db
+      - key: UPLOAD_DIR
+        value: /data/uploads
+      - key: BACKUP_DIR
+        value: /data/backups

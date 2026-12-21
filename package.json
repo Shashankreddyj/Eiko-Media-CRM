@@ -1,0 +1,51 @@
+{
+  "name": "eiko-media-crm",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Eiko Media CRM – internal CRM and secure client portal",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "concurrently -n api,web -c blue,magenta \"npm:dev:server\" \"npm:dev:client\"",
+    "dev:server": "node --watch server/index.js",
+    "dev:client": "vite --config client/vite.config.js",
+    "build": "vite build --config client/vite.config.js",
+    "start": "node server/index.js",
+    "migrate": "node server/scripts/migrate.js",
+    "seed:demo": "node server/scripts/demo-data.js",
+    "create-admin": "node server/scripts/create-admin.js",
+    "backup": "node server/scripts/backup.js",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "validate": "npm run test && npm run build"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "better-sqlite3": "^13.2.0",
+    "compression": "^1.8.2",
+    "cookie-parser": "^1.4.7",
+    "csv-parse": "^7.0.3",
+    "dotenv": "^18.0.10",
+    "exceljs": "^4.4.0",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.6",
+    "helmet": "^9.0.0",
+    "multer": "^2.5.0",
+    "nodemailer": "^10.6.9",
+    "pino": "^10.4.0",
+    "pino-http": "^11.0.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.8",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^6.3.1",
+    "concurrently": "^10.1.0",
+    "supertest": "^7.3.2",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
+  }
+}
