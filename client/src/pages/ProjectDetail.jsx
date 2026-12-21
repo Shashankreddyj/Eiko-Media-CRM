@@ -1,3 +1,4 @@
+import { downloadFile } from '../api.js';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api, del, get, patch, post, put } from '../api.js';
@@ -65,7 +66,7 @@ function Files({ p, w, reload }) {
     {w && <div className="toolbar"><input type="file" aria-label="Upload file" disabled={busy} onChange={(e) => { if (e.target.files[0]) { const fd = new FormData(); fd.append('file', e.target.files[0]); send(fd); e.target.value = ''; } }} />
       <input className="input" style={{ flex: 1 }} placeholder="…or paste a link" aria-label="Link URL" value={url} onChange={(e) => setUrl(e.target.value)} /><Button disabled={!url} onClick={() => { const fd = new FormData(); fd.append('url', url); send(fd).then(() => setUrl('')); }}>Add link</Button>
       <label className="check"><input type="checkbox" checked={shared} onChange={(e) => setShared(e.target.checked)} /> Share with client</label></div>}
-    {p.files.length ? <ul className="list">{p.files.map((f) => (<li key={f.id}><span>{f.kind === 'file' ? <a href={`/api/v1/files/${f.id}/download`}>{f.name}</a> : <a href={f.url} target="_blank" rel="noopener noreferrer nofollow">{f.name}</a>}</span><span className="row"><Vis v={f.client_visible} />
+    {p.files.length ? <ul className="list">{p.files.map((f) => (<li key={f.id}><span>{f.kind === 'file' ? <a href="#download" onClick={(e) => { e.preventDefault(); downloadFile(f.id, f.name); }}>{f.name}</a> : <a href={f.url} target="_blank" rel="noopener noreferrer nofollow">{f.name}</a>}</span><span className="row"><Vis v={f.client_visible} />
       {w && <Button size="sm" onClick={async () => { await patch(`/projects/${p.id}/files/${f.id}`, { client_visible: !f.client_visible }); reload(); }}>{f.client_visible ? 'Unshare' : 'Share'}</Button>}{w && <Button size="sm" variant="ghost" aria-label="Delete file" onClick={async () => { await del(`/projects/${p.id}/files/${f.id}`); reload(); }}><Icon n="trash" size={15} /></Button>}</span></li>))}</ul> : <Empty icon="file" title="No files" />}</div>);
 }
 

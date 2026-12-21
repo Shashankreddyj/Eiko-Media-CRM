@@ -1,3 +1,4 @@
+import { downloadFile } from '../api.js';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api, del, get, patch, post } from '../api.js';
@@ -135,7 +136,7 @@ function FilesTab({ co, onChange }) {
   return (<div className="card">{node}<div className="card-h"><h2>Files & links</h2><span className="muted">Internal only</span></div>
     {w && <div className="toolbar"><input type="file" aria-label="Upload file" onChange={(e) => { if (e.target.files[0]) { const fd = new FormData(); fd.append('file', e.target.files[0]); send(fd); e.target.value = ''; } }} disabled={busy} />
       <input className="input" style={{ flex: 1 }} placeholder="…or paste a link (https://)" value={url} onChange={(e) => setUrl(e.target.value)} aria-label="Link URL" /><Button disabled={!url} onClick={() => { const fd = new FormData(); fd.append('url', url); send(fd).then(() => setUrl('')); }}>Add link</Button></div>}
-    <Async q={q} empty={<Empty icon="file" title="No files">Upload documents or add links to research.</Empty>}>{(rows) => <ul className="list">{rows.map((f) => (<li key={f.id}><div>{f.kind === 'file' ? <a href={`/api/v1/files/${f.id}/download`}>{f.name}</a> : ext(f.url)}<div className="cell-sub">{f.kind} · {fmtDate(f.created_at)} · {f.uploaded_by_name}</div></div>
+    <Async q={q} empty={<Empty icon="file" title="No files">Upload documents or add links to research.</Empty>}>{(rows) => <ul className="list">{rows.map((f) => (<li key={f.id}><div>{f.kind === 'file' ? <a href="#download" onClick={(e) => { e.preventDefault(); downloadFile(f.id, f.name); }}>{f.name}</a> : ext(f.url)}<div className="cell-sub">{f.kind} · {fmtDate(f.created_at)} · {f.uploaded_by_name}</div></div>
       {w && <Button size="sm" variant="ghost" aria-label={`Delete ${f.name}`} onClick={async () => { if (await confirm({ title: 'Delete', message: `Delete ${f.name}?`, danger: true })) { await del(`/companies/${co.id}/files/${f.id}`); q.reload(); onChange(); } }}><Icon n="trash" size={15} /></Button>}</li>))}</ul>}</Async></div>);
 }
 

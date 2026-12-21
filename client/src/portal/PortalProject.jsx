@@ -1,3 +1,4 @@
+import { downloadFile } from '../api.js';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { get, patch, post } from '../api.js';
@@ -18,7 +19,7 @@ export default function PortalProject() {
       {p.tasks.length ? <ul className="list">{p.tasks.map((t) => <li key={t.id}><div><div className="cell-main" style={t.status === 'done' ? { textDecoration: 'line-through' } : {}}>{t.title}</div><div className="cell-sub">{t.description}{t.owner_name ? ` · ${t.owner_name}` : ''}</div></div>
         <span className="row"><Badge tone={isOverdue(t.due_date, t.status) ? 'bad' : ''}>{fmtDate(t.due_date)}</Badge>{can('portal:tasks') ? <select className="select" style={{ width: 130 }} aria-label={`Status of ${t.title}`} value={t.status === 'cancelled' ? 'open' : t.status} disabled={t.status === 'cancelled'} onChange={(e) => setStatus(t, e.target.value)}><option value="open">open</option><option value="in_progress">in progress</option><option value="done">done</option></select> : <Badge v={t.status} />}</span></li>)}</ul> : <Empty icon="check" title="No tasks shared" />}</div>}
     {tab === 'updates' && <div className="grid">{p.updates.length ? p.updates.map((u) => <div className="card card-b" key={u.id}><div className="row spread"><h2>{u.title}</h2><Badge tone="brand">{u.kind}</Badge></div><p className="mt" style={{ whiteSpace: 'pre-wrap' }}>{u.body}</p><p className="cell-sub mt">{u.author_name} · {fmtDateTime(u.created_at)}</p></div>) : <div className="card"><Empty icon="file" title="No updates yet" /></div>}</div>}
-    {tab === 'files' && <div className="card">{p.files.length ? <ul className="list">{p.files.map((f) => <li key={f.id}><span>{f.kind === 'file' ? <a href={`/api/v1/files/${f.id}/download`}>{f.name}</a> : <a href={f.url} target="_blank" rel="noopener noreferrer nofollow">{f.name}</a>}</span><span className="cell-sub">{fmtDate(f.created_at)}</span></li>)}</ul> : <Empty icon="file" title="No files shared" />}</div>}
+    {tab === 'files' && <div className="card">{p.files.length ? <ul className="list">{p.files.map((f) => <li key={f.id}><span>{f.kind === 'file' ? <a href="#download" onClick={(e) => { e.preventDefault(); downloadFile(f.id, f.name); }}>{f.name}</a> : <a href={f.url} target="_blank" rel="noopener noreferrer nofollow">{f.name}</a>}</span><span className="cell-sub">{fmtDate(f.created_at)}</span></li>)}</ul> : <Empty icon="file" title="No files shared" />}</div>}
     {add && <TaskRequest project={p} onClose={() => setAdd(false)} onDone={() => { setAdd(false); q.reload(); }} />}</>)}</Async>);
 }
 function TaskRequest({ project, onClose, onDone }) {

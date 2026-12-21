@@ -41,6 +41,8 @@ export const config = {
     user: env.SMTP_USER || '', pass: env.SMTP_PASS || '',
     from: env.SMTP_FROM || 'Eiko Media CRM <no-reply@example.com>',
   },
+  corsOrigins: (env.CORS_ORIGINS || '').split(',').map((s) => s.trim().replace(/\/$/, '')).filter(Boolean),
+  frontendUrl: (env.FRONTEND_URL || '').replace(/\/$/, ''),
   clientDist: path.join(root, 'client', 'dist'),
   root,
 };

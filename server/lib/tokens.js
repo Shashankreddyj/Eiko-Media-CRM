@@ -8,7 +8,9 @@ export function issueToken(userId, purpose, hours) {
   db.prepare('INSERT INTO auth_tokens (user_id, token_hash, purpose, expires_at) VALUES (?,?,?,?)')
     .run(userId, sha256(token), purpose, new Date(Date.now() + hours * 3600e3).toISOString());
   const path = purpose === 'invite' ? 'accept' : 'reset';
-  return { token, url: `${config.appUrl}/${path}/${token}` };
+  const base = config.frontendUrl || config.appUrl;
+  const sep = config.frontendUrl ? '/#/' : '/';
+  return { token, url: `${base}${sep}${path}/${token}` };
 }
 
 export function findToken(token, purpose) {

@@ -22,7 +22,7 @@ function publicUser(u) {
 }
 
 r.post('/login', authLimiter, wrap(async (req, res) => {
-  const { email, password } = parse(z.object({ email: z.string().email().max(254), password: z.string().min(1).max(200) }), req.body);
+  const { email, password } = parse(z.object({ email: z.string().email().max(254), password: z.string().min(1).max(200), tokenAuth: z.boolean().optional() }), req.body);
   const u = db.prepare('SELECT * FROM users WHERE email = ?').get(email.toLowerCase());
   const generic = () => new HttpError(401, 'invalid_credentials', 'Invalid email or password');
 
@@ -43,9 +43,10 @@ r.post('/login', authLimiter, wrap(async (req, res) => {
   db.prepare('UPDATE users SET failed_attempts = 0, locked_until = NULL, last_login_at = ? WHERE id = ?').run(now(), u.id);
   // session fixation defence: drop any pre-existing session cookie
   if (req.session) db.prepare('DELETE FROM sessions WHERE id = ?').run(req.session.id);
-  const csrf = createSession(req, res, u);
+  const tokenMode = req.body?.tokenAuth === true; // cross-origin SPA (e.g. GitHub Pages) authenticates with a bearer token
+  const { csrf, token } = createSession(req, res, u, { tokenMode });
   audit(req, 'auth.login', 'user', u.id, null, u);
-  ok(res, { user: publicUser(u), csrfToken: csrf });
+  ok(res, { user: publicUser(u), csrfToken: csrf, ...(tokenMode ? { token } : {}) });
 }));
 
 r.post('/logout', wrap(async (req, res) => {

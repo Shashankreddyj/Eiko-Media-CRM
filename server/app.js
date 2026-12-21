@@ -40,6 +40,22 @@ export function createApp() {
   app.get('/healthz', (_req, res) => res.json({ status: 'ok', uptime: Math.round(process.uptime()) }));
   app.get('/readyz', (_req, res) => { try { db.prepare('SELECT 1').get(); res.json({ status: 'ready' }); } catch { res.status(503).json({ status: 'unavailable' }); } });
 
+  if (config.corsOrigins.length) {
+    app.use('/api', (req, res, next) => {
+      const o = req.get('origin');
+      if (o && config.corsOrigins.includes(o)) {
+        res.setHeader('Access-Control-Allow-Origin', o);
+        res.setHeader('Vary', 'Origin');
+        res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type, X-CSRF-Token');
+        res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PATCH,PUT,DELETE,OPTIONS');
+        res.setHeader('Access-Control-Expose-Headers', 'Content-Disposition');
+        res.setHeader('Access-Control-Max-Age', '600');
+        res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+        if (req.method === 'OPTIONS') return res.sendStatus(204);
+      }
+      next();
+    });
+  }
   app.use('/api', express.json({ limit: '256kb' }), cookieParser(), (req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); },
     apiLimiter, loadSession, csrfProtect);
 

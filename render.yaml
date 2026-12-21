@@ -16,6 +16,10 @@ services:
         value: production
       - key: APP_URL
         sync: false          # e.g. https://eiko-media-crm.onrender.com
+      - key: CORS_ORIGINS
+        value: https://shashankreddyj.github.io
+      - key: FRONTEND_URL
+        value: https://shashankreddyj.github.io/Eiko-Media-CRM
       - key: ADMIN_EMAIL
         sync: false
       - key: ADMIN_PASSWORD

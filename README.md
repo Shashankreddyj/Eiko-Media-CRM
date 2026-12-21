@@ -55,6 +55,14 @@ Create an admin without env vars: `npm run create-admin -- you@company.com "Your
 
 > SQLite stores everything in one file on the persistent volume, so run **a single instance** (vertical scaling is plenty for a CRM of this size). Everything database-related is isolated in `server/db` and `server/routes` queries if you later need PostgreSQL.
 
+### Option B – web app on GitHub Pages (`https://<user>.github.io/<repo>/`), API elsewhere
+
+GitHub Pages only serves static files, so the API/database still run on a Node host (Render above). The Pages build talks to it with a bearer token instead of cookies (browsers block cross-site cookies).
+
+1. Deploy the API (Render blueprint). Keep `CORS_ORIGINS=https://<user>.github.io` and `FRONTEND_URL=https://<user>.github.io/<repo>` in its environment.
+2. In the GitHub repo: **Settings → Pages → Source: GitHub Actions**, and **Settings → Secrets and variables → Actions → Variables → New: `API_URL`** = your API URL (e.g. `https://eiko-media-crm.onrender.com`, no trailing slash).
+3. Push to `main` (or run the *Deploy web app to GitHub Pages* workflow). The site at `https://<user>.github.io/<repo>/` opens the CRM sign-in page.
+
 ### Environment variables
 
 See [`.env.example`](.env.example) – every setting is documented there. Secrets (admin password, SMTP credentials) are read from the environment only; nothing sensitive is bundled into the frontend.
