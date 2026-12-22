@@ -6,8 +6,9 @@ import { normalizeDomain } from '../validate.js';
 import { isConfigured, searchConfigured, webSearch, askClaudeJson, usageThisMonth, ProviderError } from './providers.js';
 import { researchLead, existsInCrm } from './research.js';
 import { directoryCandidates } from './directories.js';
+import { webSearchFree } from './websearch.js';
 
-const BLOCK = /(^|\.)(linkedin|facebook|instagram|twitter|x|youtube|tiktok|pinterest|reddit|wikipedia|amazon|ebay|etsy|alibaba|aliexpress|yelp|trustpilot|g2|capterra|clutch|crunchbase|glassdoor|indeed|medium|forbes|techcrunch|bloomberg|reuters|bbc|cnn|nytimes|theguardian|shopify|wordpress|wixsite|blogspot|github|google|bing|yahoo|quora|producthunt|tripadvisor|zoominfo|dnb|apollo|rocketreach|similarweb|builtwith|semrush|ahrefs|hubspot|salesforce)\.[a-z.]+$/i;
+const BLOCK = /(^|\.)(linkedin|facebook|instagram|twitter|x|youtube|tiktok|pinterest|reddit|wikipedia|amazon|ebay|etsy|alibaba|aliexpress|yelp|trustpilot|g2|capterra|clutch|crunchbase|glassdoor|indeed|medium|forbes|techcrunch|bloomberg|reuters|bbc|cnn|nytimes|theguardian|shopify|wordpress|wixsite|blogspot|github|google|bing|yahoo|quora|producthunt|tripadvisor|zoominfo|dnb|apollo|rocketreach|similarweb|builtwith|semrush|ahrefs|hubspot|salesforce|sephora|ulta|nordstrom|walmart|target|boots|argos|ebay|macys|bestbuy|homedepot|lowes|costco|temu|shein|nytimes|cosmopolitan|vogue|healthline|webmd|wikihow|fandom|apple|microsoft)\.[a-z.]+$/i;
 const LISTICLE = /\b(top|best)\s+\d+|\blist of\b|\bdirectory\b|\branking\b|\bcompanies in\b|\bvs\.?\b|\balternatives\b|\bguide\b|\bhow to\b/i;
 export const rootDomain = (u) => { try { return normalizeDomain(new URL(u).hostname); } catch { return ''; } };
 
@@ -61,9 +62,24 @@ export async function runSearch(searchId, userId) {
         if (candidates.size >= max * 3) break;
       }
     } else {
-      upd(s.id, { step: 'Searching OpenStreetMap business listings' });
-      for (const d of await directoryCandidates(c, max * 3)) if (!BLOCK.test(d.domain)) candidates.set(d.domain, d);
-      upd(s.id, { candidates: candidates.size });
+      // No key: search the web through the free page reader, then add OpenStreetMap listings if a city was given.
+      const queries = buildQueries(c).slice(0, 5);
+      upd(s.id, { step: 'Searching the web', queries: queries.length });
+      let webErr = '';
+      for (const q of queries) {
+        if (state.cancel) break;
+        try { for (const r of await webSearchFree(q)) { const d = rootDomain(r.url); if (!d || BLOCK.test(d) || LISTICLE.test(r.title)) continue; if (!candidates.has(d)) candidates.set(d, { domain: d, title: r.title, url: r.url }); } }
+        catch (e) { webErr = e.message; upd(s.id, { log: `Web search failed (${q}): ${e.message}` }); }
+        upd(s.id, { candidates: candidates.size });
+        if (candidates.size >= max * 3) break;
+      }
+      if (candidates.size < max && c.cities?.length && !state.cancel) {
+        upd(s.id, { step: 'Searching OpenStreetMap business listings' });
+        try { for (const d of await directoryCandidates(c, max * 3)) if (!BLOCK.test(d.domain) && !candidates.has(d.domain)) candidates.set(d.domain, d); }
+        catch (e) { upd(s.id, { log: `OpenStreetMap lookup skipped: ${e.message}` }); }
+        upd(s.id, { candidates: candidates.size });
+      }
+      if (!candidates.size && !state.cancel) throw new ProviderError('web', 'no_results', webErr ? `The free web search could not be reached (${webErr}). Try again in a minute.` : 'No companies were found for this brief. Try a broader industry or a different city.');
     }
     // exclude what we already hold
     const todo = []; let skipped = 0;

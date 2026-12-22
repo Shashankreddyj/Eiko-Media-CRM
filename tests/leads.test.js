@@ -231,3 +231,11 @@ describe('lead intelligence API', () => {
     expect(JSON.stringify(st)).not.toMatch(/test-brave|test-hunter|test-anthropic/);    // keys never leave the server
   });
 });
+
+describe('key-free web search parser', () => {
+  it('decodes DuckDuckGo redirect links', async () => {
+    const { parseDdg } = await import('../server/lib/leads/websearch.js');
+    const html = '<a rel="nofollow" class="result__a" href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fwww.example-brand.co.uk%2Fshop&amp;rut=abc">Example &amp; Brand</a>';
+    expect(parseDdg(html)).toEqual([{ url: 'https://www.example-brand.co.uk/shop', title: 'Example & Brand' }]);
+  });
+});
