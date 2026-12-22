@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { get } from '../../api.js';
+import { get, LOCAL } from '../../api.js';
 import { useFetch } from '../../hooks.js';
 import { Badge, Icon, fmtDate } from '../../ui.jsx';
 
@@ -38,7 +38,9 @@ export function LeadsNav({ here }) {
 
 export function ProviderNotice({ status }) {
   const p = status?.providers; if (!p) return null;
-  const off = p.filter((x) => !x.configured);
+  if (LOCAL) { const any = p.some((x) => (x.id === 'jina' || x.id === 'brave') && x.configured); if (any) return null;
+    return (<div className="alert info" role="status" style={{ marginBottom: 16, alignItems: 'flex-start' }}><Icon n="alert" /><div><b>You can research any company by domain right now.</b> To enable automatic discovery, add a free Jina key (and optionally an Anthropic key for AI profiling) in <Link to="/leads/settings">Scoring &amp; providers</Link>. Keys stay in this browser only.</div></div>); }
+  const off = p.filter((x) => !x.configured && !x.browserOnly);
   if (!off.length) return null;
   return (<div className="alert warn" role="status" style={{ marginBottom: 16, alignItems: 'flex-start' }}><Icon n="alert" /><div><b>{off.map((x) => x.name).join(', ')} not configured.</b> {off.some((x) => x.id === 'brave') ? 'Automatic discovery is disabled until a search provider key is set; you can still research any company by domain. ' : ''}
     Features depending on unconfigured providers are switched off rather than simulated. Setup: add {off.map((x) => <code key={x.id}>{x.env}</code>).reduce((a, b) => [a, ', ', b])} to the server environment (see README).</div></div>);

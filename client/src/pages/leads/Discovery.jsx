@@ -45,7 +45,7 @@ export default function Discovery() {
   const [f, setF] = useState(EMPTY); const [icpId, setIcpId] = useState(''); const [max, setMax] = useState(20); const [save, setSave] = useState(true); const [busy, setBusy] = useState(false); const [err, setErr] = useState('');
   const [domain, setDomain] = useState(''); const [dbusy, setDbusy] = useState(false); const [derr, setDerr] = useState('');
   const set = (k) => (e) => setF((s) => ({ ...s, [k]: e?.target ? e.target.value : e }));
-  const brave = st.data?.providers?.find((p) => p.id === 'brave')?.configured;
+  const brave = st.data?.providers?.some((p) => (p.id === 'brave' || p.id === 'jina') && p.configured);
   const canRun = can('leads:research');
 
   const pickIcp = (id) => { setIcpId(id); const i = (icps.data || []).find((x) => String(x.id) === String(id)); if (i) setF(fromCriteria(i.criteria)); };
@@ -77,7 +77,7 @@ export default function Discovery() {
               <div className="row spread mt"><label className="row small"><input type="checkbox" checked={save} onChange={(e) => setSave(e.target.checked)} /> Save this search for reuse</label>
                 <span className="row"><Button onClick={saveIcp} disabled={!can('leads:write')}>Save as ICP</Button>
                   <Button variant="primary" icon="search" loading={busy} disabled={!canRun || !brave} onClick={run} title={!brave ? 'Search provider not configured' : undefined}>Run discovery</Button></span></div>
-              {!brave && <p className="muted small">Automatic discovery needs <code>BRAVE_SEARCH_API_KEY</code>. Companies already in the CRM or in Lead Intelligence are excluded automatically.</p>}
+              {!brave && <p className="muted small">Automatic discovery needs a search key - add a free Jina key under Scoring &amp; providers (or <code>BRAVE_SEARCH_API_KEY</code> on a server). Companies already in the CRM or in Lead Intelligence are excluded automatically.</p>}
             </div></div>}
         <div className="card"><div className="card-h"><h3>Research a specific company</h3></div><div className="card-b">
           <form onSubmit={research} className="row" style={{ alignItems: 'flex-start' }}><div style={{ flex: 1, minWidth: 220 }}><Input aria-label="Company website domain" placeholder="company-website.com" value={domain} onChange={(e) => setDomain(e.target.value)} required /></div>

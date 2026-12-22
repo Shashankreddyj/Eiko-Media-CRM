@@ -200,7 +200,7 @@ describe('lead intelligence API', () => {
     expect((await sales.post('/api/v1/leads/searches').send({ criteria: { industries: ['x'] }, maxLeads: 9999 })).status).toBe(422);
   });
   it('reports unconfigured providers honestly', async () => {
-    const st = (await sales.get('/api/v1/leads/status')).body.data; expect(st.providers.map((p) => p.id)).toEqual(['brave', 'hunter', 'anthropic', 'website']);
+    const st = (await sales.get('/api/v1/leads/status')).body.data; expect(st.providers.map((p) => p.id)).toEqual(['brave', 'jina', 'hunter', 'anthropic', 'website']);
     expect(JSON.stringify(st)).not.toMatch(/test-brave|test-hunter|test-anthropic/);    // keys never leave the server
   });
 });

@@ -3,7 +3,7 @@ import { db, now } from '../../db/index.js';
 import { logger } from '../../logger.js';
 import { config } from '../../config.js';
 import { normalizeDomain } from '../validate.js';
-import { isConfigured, webSearch, askClaudeJson, usageThisMonth, ProviderError } from './providers.js';
+import { isConfigured, searchConfigured, webSearch, askClaudeJson, usageThisMonth, ProviderError } from './providers.js';
 import { researchLead, existsInCrm } from './research.js';
 
 const BLOCK = /(^|\.)(linkedin|facebook|instagram|twitter|x|youtube|tiktok|pinterest|reddit|wikipedia|amazon|ebay|etsy|alibaba|aliexpress|yelp|trustpilot|g2|capterra|clutch|crunchbase|glassdoor|indeed|medium|forbes|techcrunch|bloomberg|reuters|bbc|cnn|nytimes|theguardian|shopify|wordpress|wixsite|blogspot|github|google|bing|yahoo|quora|producthunt|tripadvisor|zoominfo|dnb|apollo|rocketreach|similarweb|builtwith|semrush|ahrefs|hubspot|salesforce)\.[a-z.]+$/i;
@@ -39,7 +39,7 @@ export async function runSearch(searchId, userId) {
   const c = JSON.parse(s.criteria || '{}'); const max = Math.min(s.max_leads, config.leads.maxLeadsPerSearch);
   db.prepare("UPDATE ld_searches SET status = 'running', started_at = ?, error = NULL, progress = ? WHERE id = ?").run(now(), JSON.stringify({ step: 'Planning queries', candidates: 0, researched: 0, qualified: 0, skippedExisting: 0, failed: 0, log: [] }), searchId);
   try {
-    if (!isConfigured('brave')) throw new ProviderError('brave', 'not_configured', 'Discovery needs a web-search provider. Set BRAVE_SEARCH_API_KEY, or add companies directly by domain.');
+    if (!searchConfigured()) throw new ProviderError('brave', 'not_configured', 'Discovery needs a web-search provider key (BRAVE_SEARCH_API_KEY on a server, or a free Jina key in the browser edition). You can still add companies by domain.');
     let queries = buildQueries(c);
     if (isConfigured('anthropic') && (c.keywords?.length || c.painPoints?.length || c.services?.length)) {
       try {
@@ -86,7 +86,7 @@ export async function runSearch(searchId, userId) {
     upd(s.id, { step: 'Failed' });
   } finally { running.delete(searchId); }
 }
-export const startSearch = (id, userId) => { setImmediate(() => runSearch(id, userId).catch((e) => logger.error({ err: e }, 'search crashed'))); };
+export const startSearch = (id, userId) => { (globalThis.setImmediate || ((f) => setTimeout(f, 0)))(() => runSearch(id, userId).catch((e) => logger.error({ err: e }, 'search crashed'))); };
 export const cancelSearch = (id) => { const s = running.get(id); if (s) { s.cancel = true; return true; } return false; };
 export const isRunning = (id) => running.has(id);
 export function markInterrupted() { db.prepare("UPDATE ld_searches SET status = 'interrupted' WHERE status IN ('running','queued')").run(); db.prepare("UPDATE ld_leads SET research_state = 'failed', research_error = 'Interrupted by restart' WHERE research_state = 'running'").run(); }

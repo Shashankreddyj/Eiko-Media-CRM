@@ -21,7 +21,7 @@ Opening the deployed URL launches the working CRM sign-in page directly (the Nod
 
 ## Lead Generation & Intelligence module
 
-Sidebar -> **Lead Intelligence** (admin and sales roles). Implements the Lead Generation & Intelligence PRD on the real server; it is **not available in the GitHub Pages browser demo** (that page explains why: provider keys must stay on a server).
+Sidebar -> **Lead Intelligence** (admin and sales roles). Implements the Lead Generation & Intelligence PRD on the real server; it also runs in the **GitHub Pages browser edition** with these differences: pages are read through the free Jina Reader service (it sees the company domains you research; tag detection may miss scripts the reader strips); automatic discovery uses a free Jina key and AI features an Anthropic key, both entered under *Scoring & providers* and kept only in your browser; Hunter-verified emails need the server deployment because Hunter blocks browser calls; data and keys are per browser.
 
 **What it does**
 - *Discovery*: ICP-driven web search (Brave Search API) -> candidate domains -> removes directories/listicles/social profiles -> skips companies already in the CRM or already researched -> researches the rest. You can also research any company by domain.

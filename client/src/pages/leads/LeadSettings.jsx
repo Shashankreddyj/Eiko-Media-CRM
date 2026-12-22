@@ -1,10 +1,21 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { get, post, put } from '../../api.js';
+import { get, post, put, LOCAL } from '../../api.js';
 import { useFetch, useTitle } from '../../hooks.js';
 import { Async, Badge, Button, Empty, Field, Input, PageHead, Pager, fmtDateTime, label, useToast } from '../../ui.jsx';
 import { useAuth } from '../../auth.jsx';
 import { LeadsNav, useLeadStatus } from './common.jsx';
+
+function BrowserKeys({ onSaved }) {
+  const read = () => { try { return JSON.parse(localStorage.getItem('eiko_leads_keys') || '{}'); } catch { return {}; } };
+  const [k, setK] = useState(read()); const toast = useToast();
+  const save = () => { const clean = Object.fromEntries(Object.entries(k).map(([a, b]) => [a, String(b || '').trim()]).filter(([, b]) => b)); localStorage.setItem('eiko_leads_keys', JSON.stringify(clean)); toast('Keys saved in this browser'); onSaved(); };
+  return (<div className="card mt"><div className="card-h"><h3>Your provider keys (this browser only)</h3></div><div className="card-b">
+    <div className="alert info small" style={{ marginBottom: 12 }}>Keys are stored in this browser's local storage and sent only to the provider they belong to. Anyone using this browser profile can read them, so use keys with low spend limits and remove them on shared computers.</div>
+    <div className="form-grid"><Field label="Jina key (free, no card)" hint={<>Enables automatic discovery and faster page reading. <a href="https://jina.ai/?sui=apikey" target="_blank" rel="noopener noreferrer">Get a free key</a></>}><Input type="password" autoComplete="off" value={k.jina || ''} onChange={(e) => setK({ ...k, jina: e.target.value })} /></Field>
+      <Field label="Anthropic key (optional, paid)" hint="Enables AI profiling, extra findings and AI-written outreach."><Input type="password" autoComplete="off" value={k.anthropic || ''} onChange={(e) => setK({ ...k, anthropic: e.target.value })} /></Field></div>
+    <div className="row mt"><Button variant="primary" onClick={save}>Save keys</Button><Button variant="ghost" onClick={() => { localStorage.removeItem('eiko_leads_keys'); setK({}); onSaved(); toast('Keys removed'); }}>Remove keys</Button></div></div></div>);
+}
 
 export function LeadSettings() {
   useTitle('Scoring & providers'); const { user } = useAuth(); const toast = useToast(); const admin = user.role === 'admin';
@@ -23,6 +34,7 @@ export function LeadSettings() {
         <p className="muted small">Discovery and research stop automatically when the monthly budget is reached.</p></>)}</Async>
         {form && <Field label="Monthly provider-call budget"><Input type="number" min="0" disabled={!admin} value={form.monthlyCallBudget ?? 0} onChange={(e) => setForm({ ...form, monthlyCallBudget: Number(e.target.value) })} /></Field>}</div></div>
     </div>
+    {LOCAL && <BrowserKeys onSaved={() => st.reload()} />}
     <div className="card mt"><div className="card-h"><h3>Scoring criteria & weights</h3><span className="muted small">Weights total {total} (scores are normalised to 0–100)</span></div><div className="card-b">
       {!admin && <div className="alert info small" style={{ marginBottom: 12 }}>Only administrators can change scoring.</div>}
       {form && <><div className="form-grid">{Object.keys(form.weights).map((k) => <Field key={k} label={s.data.labels[k] || label(k)}><Input type="number" min="0" max="100" disabled={!admin} value={form.weights[k]} onChange={(e) => setForm({ ...form, weights: { ...form.weights, [k]: Number(e.target.value) } })} /></Field>)}</div>

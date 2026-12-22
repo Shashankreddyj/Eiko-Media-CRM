@@ -16,6 +16,7 @@ import dashboardRoutes from '../../../server/routes/dashboard.js';
 import reportRoutes from '../../../server/routes/reports.js';
 import importRoutes from '../../../server/routes/import.js';
 import settingsRoutes from '../../../server/routes/settings.js';
+import leadRoutes from '../../../server/routes/leads.js';
 
 const api = Router();
 api.use(loadSession, csrfProtect);
@@ -27,6 +28,7 @@ api.use('/tasks', requireInternal, taskRoutes);
 api.use('/clients', requireInternal, clientRoutes);
 api.use('/projects', requireInternal, projectRoutes);
 api.use('/users', requireInternal, userRoutes);
+api.use('/leads', requireInternal, leadRoutes);
 api.use('/dashboard', dashboardRoutes);
 api.use('/reports', reportRoutes);
 api.use('/import', importRoutes);

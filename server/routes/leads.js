@@ -11,7 +11,7 @@ import { notFound, badRequest, conflict, forbidden, HttpError } from '../lib/err
 import { isAdmin, can } from '../lib/permissions.js';
 import { toCsv, toXlsx } from '../lib/export.js';
 import { logActivity, setTags } from '../lib/companies.js';
-import { providerStatus, usageThisMonth, getBudget } from '../lib/leads/providers.js';
+import { providerStatus, usageThisMonth, getBudget, searchConfigured } from '../lib/leads/providers.js';
 import { SERVICES, DEFAULT_SETTINGS, getScoringSettings, categorise, CRITERIA_LABELS } from '../lib/leads/scoring.js';
 import { researchLead, findDuplicates, existsInCrm } from '../lib/leads/research.js';
 import { startSearch, cancelSearch, isRunning, buildQueries } from '../lib/leads/jobs.js';
@@ -106,7 +106,7 @@ r.delete('/icps/:id', requirePerm('leads:write'), wrap(async (req, res) => {
 // ---------- searches ----------
 const searchSchema = z.object({ name: reqStr(120).optional(), criteria, icp_id: id().optional(), maxLeads: z.coerce.number().int().min(1).max(config.leads.maxLeadsPerSearch).default(20), save: z.boolean().default(false) });
 const withProgress = (s) => ({ ...s, criteria: j(s.criteria, {}), progress: j(s.progress, {}) });
-const braveOn = () => providerStatus().find((p) => p.id === 'brave').configured;
+const braveOn = () => searchConfigured();
 r.get('/searches', requirePerm('leads:read'), wrap(async (req, res) => {
   const saved = req.query.saved === '1';
   ok(res, db.prepare(`SELECT s.*, u.name created_by_name, (SELECT COUNT(*) FROM ld_leads l WHERE l.search_id = s.id) lead_count FROM ld_searches s LEFT JOIN users u ON u.id = s.created_by ${saved ? 'WHERE s.saved = 1' : ''} ORDER BY s.id DESC LIMIT 100`).all().map(withProgress));
@@ -114,7 +114,7 @@ r.get('/searches', requirePerm('leads:read'), wrap(async (req, res) => {
 r.post('/searches', requirePerm('leads:research'), wrap(async (req, res) => {
   throttle(req, 20);
   const d = parse(searchSchema, req.body);
-  if (!braveOn()) throw new HttpError(503, 'provider_not_configured', 'Lead discovery needs a search provider. Set BRAVE_SEARCH_API_KEY on the server (see README), or add companies directly by domain.');
+  if (!braveOn()) throw new HttpError(503, 'provider_not_configured', 'Lead discovery needs a search provider key (BRAVE_SEARCH_API_KEY on a server, or a free Jina key in the browser edition). You can still add companies by domain.');
   if (!buildQueries(d.criteria).length) throw badRequest('Add at least one industry, model, location or keyword');
   const name = d.name || [d.criteria.industries[0], d.criteria.models[0], d.criteria.countries[0] || d.criteria.cities[0]].filter(Boolean).join(' · ') || 'Discovery search';
   const sid = Number(db.prepare('INSERT INTO ld_searches (name, criteria, icp_id, saved, max_leads, created_by) VALUES (?,?,?,?,?,?)').run(name, JSON.stringify(d.criteria), d.icp_id ?? null, d.save ? 1 : 0, d.maxLeads, req.user.id).lastInsertRowid);
@@ -140,7 +140,7 @@ r.post('/searches/:id/rerun', requirePerm('leads:research'), wrap(async (req, re
   throttle(req, 20);
   const sid = parse(z.object({ id: id() }), req.params).id; const s = db.prepare('SELECT * FROM ld_searches WHERE id = ?').get(sid); if (!s) throw notFound('Search not found');
   if (isRunning(sid)) throw conflict('This search is already running');
-  if (!braveOn()) throw new HttpError(503, 'provider_not_configured', 'Set BRAVE_SEARCH_API_KEY to run discovery.');
+  if (!braveOn()) throw new HttpError(503, 'provider_not_configured', 'Add a search provider key to run discovery.');
   audit(req, 'leads.search_rerun', 'ld_search', sid); startSearch(sid, req.user.id); ok(res, { id: sid }, 202);
 }));
 r.delete('/searches/:id', requirePerm('leads:write'), wrap(async (req, res) => {

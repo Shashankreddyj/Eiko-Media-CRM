@@ -22,4 +22,12 @@ export const config = {
   env: 'browser', isProd: false, isTest: false, port: 0, appUrl: base, frontendUrl: base, corsOrigins: [], uploadDir: '/uploads', maxUploadMb: 10,
   bcryptRounds: 10, sessionIdleMinutes: 24 * 60, sessionMaxHours: 24 * 30, cookieSecure: false, rateLimit: { loginMax: 1000, apiMax: 100000, disabled: true },
   bootstrap: { email: '', password: '', name: 'Admin' }, smtp: {}, logLevel: 'error',
+  // Lead module: provider keys live only in this browser's localStorage (entered by the user in Lead Intelligence -> Scoring & providers).
+  leads: {
+    get jinaKey() { return readKeys().jina || ''; }, get anthropicKey() { return readKeys().anthropic || ''; }, braveKey: '', hunterKey: '',
+    anthropicModel: 'claude-sonnet-5-5', monthlyCallBudget: 2000, costCents: {}, fetchTimeoutMs: 25000, maxPageBytes: 1500000, concurrency: 2, maxLeadsPerSearch: 50,
+    userAgent: 'EikoMediaResearchBot/1.0', allowPrivateNetworks: false,
+  },
 };
+export const KEYS_STORE = 'eiko_leads_keys';
+function readKeys() { try { return JSON.parse(localStorage.getItem(KEYS_STORE) || '{}'); } catch { return {}; } }

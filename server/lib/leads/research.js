@@ -4,7 +4,7 @@ import { logger } from '../../logger.js';
 import { normalizeDomain } from '../validate.js';
 import { fetchPage } from './web.js';
 import { extractPage, hiringSignals, isDecisionMakerTitle, parseLinkedinListing } from './extract.js';
-import { isConfigured, webSearch, domainEmails, askClaudeJson, ProviderError } from './providers.js';
+import { isConfigured, searchConfigured, webSearch, domainEmails, askClaudeJson, ProviderError } from './providers.js';
 import { scoreLead, getScoringSettings, SERVICES } from './scoring.js';
 
 const ECOM = ['shopify', 'woocommerce', 'magento', 'bigcommerce'];
@@ -182,7 +182,7 @@ export async function researchLead({ domain: rawDomain, name, hint = {}, icp = {
     for (const p of merged.people) if (isDecisionMakerTitle(p.title)) addContact({ full_name: p.name, job_title: trim(p.title, 100), contact_type: 'direct', verification: 'Unverified', source_url: p.url, source_type: 'website' });
     // 4d public LinkedIn listings found via the search API (URLs and titles only – no scraping)
     const companyName = (extracted?.org?.name || extracted?.siteName || name || lead.company_name || domain).toString();
-    if (isConfigured('brave')) {
+    if (searchConfigured()) {
       try {
         const res = await webSearch(`site:linkedin.com/in "${companyName}" (founder OR CEO OR "head of marketing" OR "head of growth" OR "marketing director" OR "ecommerce manager")`, { count: 10, leadId });
         for (const r of res) { const p = parseLinkedinListing(r.title, r.url, companyName); if (p) addContact({ full_name: p.name, job_title: p.title, contact_type: 'direct', linkedin_url: p.linkedin_url, verification: 'Unverified', source_url: r.url, source_type: 'search' }); }

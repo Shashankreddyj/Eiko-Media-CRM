@@ -4,7 +4,7 @@ import path from 'node:path';
 const here = (f) => path.resolve(import.meta.dirname, 'src/local', f).replace(/\\/g, '/');
 const root = path.resolve(import.meta.dirname, '..');
 const BUILTINS = { 'node:path': 'path.js', 'node:fs': 'fs.js', 'node:crypto': 'crypto.js', express: 'express.js', multer: 'multer.js', 'dotenv/config': 'empty.js' };
-const FILES = { 'server/config.js': 'config.js', 'server/logger.js': 'logger.js', 'server/db/index.js': 'db.js', 'server/lib/mailer.js': 'mailer.js', 'server/middleware/security.js': 'security.js' };
+const FILES = { 'server/config.js': 'config.js', 'server/logger.js': 'logger.js', 'server/db/index.js': 'db.js', 'server/lib/mailer.js': 'mailer.js', 'server/middleware/security.js': 'security.js', 'server/lib/leads/web.js': 'leads-web.js' };
 export default function localBackend() {
   return {
     name: 'eiko-local-backend', enforce: 'pre',

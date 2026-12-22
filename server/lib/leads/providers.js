@@ -4,17 +4,20 @@ import { db } from '../../db/index.js';
 import { logger } from '../../logger.js';
 
 const L = config.leads;
-const HOSTS = { brave: 'https://api.search.brave.com', hunter: 'https://api.hunter.io', anthropic: 'https://api.anthropic.com' };
+const HOSTS = { jina: 'https://s.jina.ai', brave: 'https://api.search.brave.com', hunter: 'https://api.hunter.io', anthropic: 'https://api.anthropic.com' };
 
-export const providerKeys = () => ({ brave: L.braveKey, hunter: L.hunterKey, anthropic: L.anthropicKey });
+export const providerKeys = () => ({ jina: L.jinaKey || '', brave: L.braveKey, hunter: L.hunterKey, anthropic: L.anthropicKey });
 export const isConfigured = (p) => !!providerKeys()[p];
+export const searchConfigured = () => isConfigured('brave') || isConfigured('jina');
+const BROWSER = config.env === 'browser';
 
 export function providerStatus() {
   return [
     { id: 'brave', name: 'Brave Search API', purpose: 'Web discovery of candidate companies and public LinkedIn listings', env: 'BRAVE_SEARCH_API_KEY', docs: 'https://api-dashboard.search.brave.com/', configured: isConfigured('brave') },
-    { id: 'hunter', name: 'Hunter', purpose: 'Professional email discovery and deliverability verification for a domain', env: 'HUNTER_API_KEY', docs: 'https://hunter.io/api-documentation', configured: isConfigured('hunter') },
+    { id: 'jina', name: 'Jina Search (free key)', purpose: 'Web discovery in the browser edition (free key, no card) - used when Brave is not set', env: 'JINA_API_KEY', docs: 'https://jina.ai/?sui=apikey', configured: isConfigured('jina'), browserOnly: true },
+    { id: 'hunter', name: 'Hunter', purpose: BROWSER ? 'Verified emails need the server deployment (Hunter blocks browser calls)' : 'Professional email discovery and deliverability verification for a domain', env: 'HUNTER_API_KEY', docs: 'https://hunter.io/api-documentation', configured: isConfigured('hunter') },
     { id: 'anthropic', name: 'Anthropic Claude', purpose: 'Company profiling, evidence-constrained pain-point synthesis and outreach drafting', env: 'ANTHROPIC_API_KEY', docs: 'https://docs.anthropic.com/', configured: isConfigured('anthropic') },
-    { id: 'website', name: 'Public website research', purpose: 'Built in: robots.txt-aware fetch of public pages, technology and contact detection', env: null, docs: null, configured: true },
+    { id: 'website', name: 'Public website research', purpose: BROWSER ? 'Pages are read through the free Jina Reader service (it sees the company domains you research); robots.txt is respected' : 'Built in: robots.txt-aware fetch of public pages, technology and contact detection', env: null, docs: null, configured: true },
   ];
 }
 
@@ -56,8 +59,12 @@ async function call(provider, path, init = {}, { leadId, retries = 2 } = {}) {
   throw lastErr instanceof ProviderError ? lastErr : new ProviderError(provider, 'provider_unavailable', `${provider} is unavailable`);
 }
 
-/** Web search via Brave. Returns [{title,url,description}]. */
+/** Web search via Brave (server) or Jina Search (browser edition). Returns [{title,url,description}]. */
 export async function webSearch(query, { count = 10, country, leadId } = {}) {
+  if (!isConfigured('brave') && isConfigured('jina')) {
+    const j = await call('jina', `/?q=${encodeURIComponent(query)}`, { headers: { Authorization: `Bearer ${L.jinaKey}`, Accept: 'application/json', 'X-Respond-With': 'no-content' } }, { leadId });
+    return (j.data || []).slice(0, count).map((r) => ({ title: r.title || '', url: r.url, description: r.description || '' }));
+  }
   const qs = new URLSearchParams({ q: query, count: String(Math.min(20, count)), safesearch: 'moderate' });
   if (country && /^[A-Za-z]{2}$/.test(country)) qs.set('country', country.toUpperCase());
   const j = await call('brave', `/res/v1/web/search?${qs}`, { headers: { 'x-subscription-token': L.braveKey, accept: 'application/json' } }, { leadId });
@@ -80,7 +87,7 @@ export async function domainEmails(domain, { leadId } = {}) {
 /** Claude call returning parsed JSON (the prompt demands JSON only). */
 export async function askClaudeJson(system, user, { leadId, maxTokens = 2500 } = {}) {
   const j = await call('anthropic', '/v1/messages', {
-    method: 'POST', headers: { 'x-api-key': L.anthropicKey, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+    method: 'POST', headers: { 'x-api-key': L.anthropicKey, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true', 'content-type': 'application/json' },
     body: JSON.stringify({ model: L.anthropicModel, max_tokens: maxTokens, system, messages: [{ role: 'user', content: user }] }),
   }, { leadId, retries: 1 });
   const text = (j.content || []).filter((c) => c.type === 'text').map((c) => c.text).join('');
