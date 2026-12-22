@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../auth.jsx';
-import { get, post } from '../api.js';
+import { get, post, LOCAL } from '../api.js';
 import { Button, Field, Input, FormError, useForm, Spinner, ErrorState } from '../ui.jsx';
 import { useFetch, useTitle } from '../hooks.js';
 
@@ -22,7 +22,9 @@ export function Login() {
       <Field label="Password" error={f.errors.password}><Input type="password" autoComplete="current-password" value={f.v.password} onChange={f.set('password')} required /></Field>
       <Button variant="primary" type="submit" loading={f.busy}>Sign in</Button>
       <Link to="/forgot" style={{ textAlign: 'center' }}>Forgot password?</Link>
-    </form></Shell>);
+    </form>
+    {LOCAL && (<div className="alert info" style={{ display: 'block' }}><b>Browser edition.</b> All data is stored privately in this browser. Sign in with the demo admin <code>admin@eiko-demo.test</code> / <code>Demo!Passw0rd1</code>.
+      <div className="mt"><button className="btn sm" onClick={async () => { if (confirm('Erase all local data and reload the demo data?')) { const { resetLocalData } = await import('../local/db.js'); await resetLocalData(); localStorage.clear(); location.reload(); } }}>Reset local data</button></div></div>)}</Shell>);
 }
 
 export function Forgot() {

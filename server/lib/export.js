@@ -11,5 +11,6 @@ export async function toXlsx(columns, rows, sheet = 'Export') {
   ws.columns = columns.map((c) => ({ header: c.header, key: c.key, width: Math.min(40, Math.max(12, c.header.length + 4)) }));
   ws.getRow(1).font = { bold: true };
   for (const r of rows) ws.addRow(Object.fromEntries(columns.map((c) => [c.key, safe(r[c.key])])));
-  return Buffer.from(await wb.xlsx.writeBuffer());
+  const out = await wb.xlsx.writeBuffer();
+  return typeof Buffer !== 'undefined' ? Buffer.from(out) : new Uint8Array(out);
 }

@@ -49,4 +49,4 @@ export async function seedDemo() {
   db.prepare("INSERT INTO tasks (title, description, owner_id, due_date, project_id, org_id, client_visible, created_by) VALUES ('Grant analytics access', 'Add our analyst as viewer on GA4', ?, ?, ?, ?, 1, ?)").run(delivery, day(3), pid, orgA, delivery);
   db.prepare("INSERT OR IGNORE INTO record_shares (org_id, entity_type, entity_id, can_edit, shared_by) VALUES (?, 'company', ?, 0, ?)").run(orgA, ids[8], admin);
 }
-if (process.argv[1]?.endsWith('demo-data.js')) { migrate(); await seedDemo(); console.log(`Demo data created. Password for all demo users: ${DEMO_PASSWORD}`); }
+if (typeof process !== 'undefined' && process.argv?.[1]?.endsWith('demo-data.js')) { migrate(); await seedDemo(); console.log(`Demo data created. Password for all demo users: ${DEMO_PASSWORD}`); }

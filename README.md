@@ -17,6 +17,19 @@ A production-ready CRM for Eiko Media with two separated workspaces:
 
 Opening the deployed URL launches the working CRM sign-in page directly (the Node server serves the built web app and the API from one origin).
 
+
+## Live link on GitHub Pages (no server, no cost)
+
+`https://shashankreddyj.github.io/Eiko-Media-CRM/` opens the full CRM directly.
+
+This is the **browser edition**: the same API route code runs inside the page, with SQLite (sql.js/WASM) saved in the browser's IndexedDB. It is seeded with demo data on first load.
+
+- Demo login: `admin@eiko-demo.test` / `Demo!Passw0rd1` (also `sales@`, `delivery@`, and client users `admin@northwind.test`, `viewer@northwind.test`).
+- Data lives **per browser**. It is not shared between users or devices, and email is not sent (invite/reset links are shown on screen). "Reset local data" on the login page restores the demo.
+- For real multi-user use, deploy the Node server (Docker/Render/etc.) and set the repo variable `API_URL`. The Pages build then talks to that server instead.
+
+One-time setup: repo **Settings -> Pages -> Source: GitHub Actions**, then push to `main` (or run the "Deploy web app to GitHub Pages" workflow).
+
 ## Stack
 
 | Layer | Choice |

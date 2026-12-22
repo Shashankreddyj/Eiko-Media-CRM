@@ -1,0 +1,38 @@
+// Assembles the same route modules as server/app.js on top of the in-browser Router.
+import { Router } from './express.js';
+import { loadSession, csrfProtect, requireAuth, requireInternal } from '../../../server/middleware/auth.js';
+import { errorHandler, notFoundHandler } from '../../../server/middleware/errors.js';
+import authRoutes from '../../../server/routes/auth.js';
+import companyRoutes from '../../../server/routes/companies.js';
+import companyParts from '../../../server/routes/company-parts.js';
+import contactRoutes from '../../../server/routes/contacts.js';
+import taskRoutes from '../../../server/routes/tasks.js';
+import clientRoutes from '../../../server/routes/clients.js';
+import projectRoutes from '../../../server/routes/projects.js';
+import userRoutes from '../../../server/routes/users.js';
+import portalRoutes from '../../../server/routes/portal.js';
+import fileRoutes from '../../../server/routes/files.js';
+import dashboardRoutes from '../../../server/routes/dashboard.js';
+import reportRoutes from '../../../server/routes/reports.js';
+import importRoutes from '../../../server/routes/import.js';
+import settingsRoutes from '../../../server/routes/settings.js';
+
+const api = Router();
+api.use(loadSession, csrfProtect);
+api.use('/auth', authRoutes);
+api.use('/companies/:companyId', requireInternal, companyParts);
+api.use('/companies', requireInternal, companyRoutes);
+api.use('/contacts', requireInternal, contactRoutes);
+api.use('/tasks', requireInternal, taskRoutes);
+api.use('/clients', requireInternal, clientRoutes);
+api.use('/projects', requireInternal, projectRoutes);
+api.use('/users', requireInternal, userRoutes);
+api.use('/dashboard', dashboardRoutes);
+api.use('/reports', reportRoutes);
+api.use('/import', importRoutes);
+api.use('/settings', settingsRoutes);
+api.use('/portal', requireAuth, portalRoutes);
+api.use('/files', fileRoutes);
+api.use(notFoundHandler);
+api.use(errorHandler);
+export default api;

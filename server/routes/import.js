@@ -19,7 +19,7 @@ r.use(requireInternal, requirePerm('import:run'));
 const up = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024, files: 1 } });
 const MAX_ROWS = 5000;
 const sessions = new Map(); // token -> { userId, type, headers, rows, expires }
-setInterval(() => { for (const [k, v] of sessions) if (v.expires < Date.now()) sessions.delete(k); }, 60_000).unref();
+setInterval(() => { for (const [k, v] of sessions) if (v.expires < Date.now()) sessions.delete(k); }, 60_000)?.unref?.();
 
 const FIELDS = {
   companies: { name: 'Company name*', domain: 'Domain / website*', country: 'Country*', industry: 'Industry*', lead_source: 'Lead source*', stage: 'Stage', company_size: 'Size', business_model: 'Business model', notes: 'Notes', tags: 'Tags (comma separated)' },
@@ -30,7 +30,7 @@ const cell = (v) => (v == null ? '' : typeof v === 'object' ? String(v.text ?? v
 async function readRows(file) {
   const name = file.originalname.toLowerCase();
   if (name.endsWith('.csv')) {
-    const recs = parseCsv(file.buffer.toString('utf8').replace(/^\uFEFF/, ''), { skip_empty_lines: true, relax_column_count: true, bom: true });
+    const recs = parseCsv(new TextDecoder().decode(file.buffer).replace(/^\uFEFF/, ''), { skip_empty_lines: true, relax_column_count: true, bom: true });
     return recs.map((row) => row.map(cell));
   }
   if (name.endsWith('.xlsx')) {
