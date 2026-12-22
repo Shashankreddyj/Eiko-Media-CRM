@@ -14,6 +14,7 @@ const BROWSER = config.env === 'browser';
 export function providerStatus() {
   return [
     { id: 'brave', name: 'Brave Search API', purpose: 'Web discovery of candidate companies and public LinkedIn listings', env: 'BRAVE_SEARCH_API_KEY', docs: 'https://api-dashboard.search.brave.com/', configured: isConfigured('brave') },
+    { id: 'osm', name: 'OpenStreetMap business listings (no key)', purpose: 'Free key-free discovery by city and category when no search key is set', env: null, docs: null, configured: true, browserOnly: true },
     { id: 'jina', name: 'Jina Search (free key)', purpose: 'Web discovery in the browser edition (free key, no card) - used when Brave is not set', env: 'JINA_API_KEY', docs: 'https://jina.ai/?sui=apikey', configured: isConfigured('jina'), browserOnly: true },
     { id: 'hunter', name: 'Hunter', purpose: BROWSER ? 'Verified emails need the server deployment (Hunter blocks browser calls)' : 'Professional email discovery and deliverability verification for a domain', env: 'HUNTER_API_KEY', docs: 'https://hunter.io/api-documentation', configured: isConfigured('hunter') },
     { id: 'anthropic', name: 'Anthropic Claude', purpose: 'Company profiling, evidence-constrained pain-point synthesis and outreach drafting', env: 'ANTHROPIC_API_KEY', docs: 'https://docs.anthropic.com/', configured: isConfigured('anthropic') },

@@ -43,13 +43,18 @@ export default function Discovery() {
   const [sp, setSp] = useSearchParams(); const active = Number(sp.get('search')) || null;
   const st = useLeadStatus(); const icps = useFetch(() => get('/leads/icps'), []); const searches = useFetch(() => get('/leads/searches'), []);
   const [f, setF] = useState(EMPTY); const [icpId, setIcpId] = useState(''); const [max, setMax] = useState(20); const [save, setSave] = useState(true); const [busy, setBusy] = useState(false); const [err, setErr] = useState('');
+  const [brief, setBrief] = useState(''); const [bbusy, setBbusy] = useState(false); const [berr, setBerr] = useState(''); const [understood, setUnderstood] = useState(null);
   const [domain, setDomain] = useState(''); const [dbusy, setDbusy] = useState(false); const [derr, setDerr] = useState('');
   const set = (k) => (e) => setF((s) => ({ ...s, [k]: e?.target ? e.target.value : e }));
-  const brave = st.data?.providers?.some((p) => (p.id === 'brave' || p.id === 'jina') && p.configured);
+  const brave = true; const keyed = st.data?.providers?.some((p) => (p.id === 'brave' || p.id === 'jina') && p.configured);
   const canRun = can('leads:research');
 
   const pickIcp = (id) => { setIcpId(id); const i = (icps.data || []).find((x) => String(x.id) === String(id)); if (i) setF(fromCriteria(i.criteria)); };
   const run = async () => { setBusy(true); setErr(''); try { const r = await post('/leads/searches', { criteria: toCriteria(f), icp_id: icpId ? Number(icpId) : undefined, maxLeads: Number(max), save }); setSp({ search: r.data.id }); searches.reload(); toast('Discovery started'); } catch (e) { setErr(e.details ? Object.values(e.details).join(' ') : e.message); } finally { setBusy(false); } };
+  const runBrief = async () => { setBbusy(true); setBerr(''); setUnderstood(null);
+    try { const b = await post('/leads/brief', { text: brief }); const c = b.data.criteria; setF(fromCriteria(c)); setUnderstood(c);
+      const r = await post('/leads/searches', { criteria: { ...c, painPoints: c.painPoints || [] }, maxLeads: Number(max), save: true }); setSp({ search: r.data.id }); searches.reload(); toast('Searching…'); }
+    catch (e) { setBerr(e.message); } finally { setBbusy(false); } };
   const saveIcp = async () => { const name = prompt('Name this Ideal Customer Profile'); if (!name) return; try { if (icpId && confirm2()) await put(`/leads/icps/${icpId}`, { name, criteria: toCriteria(f) }); else await post('/leads/icps', { name, criteria: toCriteria(f) }); toast('ICP saved'); icps.reload(); } catch (e) { toast(e.message, 'bad'); } };
   const confirm2 = () => window.confirm('Update the selected ICP? Cancel saves a new one.');
   const research = async (e) => { e.preventDefault(); setDbusy(true); setDerr(''); try { const r = await post('/leads/research', { domain }); toast('Research complete'); nav(`/leads/${r.data.id}`); } catch (x) { setDerr(x.message); if (x.details?.leadId) nav(`/leads/${x.details.leadId}`); } finally { setDbusy(false); } };
@@ -57,6 +62,10 @@ export default function Discovery() {
   return (<>{node}<PageHead title="AI search & discovery" sub="Find real companies matching your ideal customer profile, then research them from public sources" /><LeadsNav here="discover" /><ProviderNotice status={st.data} />
     <div className="grid g-main">
       <div className="grid" style={{ alignContent: 'start' }}>
+        {!active && <div className="card"><div className="card-h"><h3>Ask for leads in plain English</h3></div><div className="card-b">
+          <textarea className="textarea" rows={2} aria-label="Describe the leads you want" placeholder="e.g. ecommerce skincare brands in Leeds, UK running Google Ads" value={brief} onChange={(e) => setBrief(e.target.value)} />
+          <div className="row spread mt"><span className="muted small">Include a <b>city</b> and an industry. Eiko finds real companies, reads their sites and scores them.</span><Button variant="primary" icon="search" loading={bbusy} disabled={!canRun || brief.trim().length < 5} onClick={runBrief}>Find leads</Button></div>
+          <FormError msg={berr} />{understood && <div className="chips mt">{['industries', 'models', 'cities', 'countries', 'services'].flatMap((k) => (understood[k] || []).map((v) => <Badge key={k + v} tone="info">{k === 'cities' ? '📍 ' : ''}{v}</Badge>))}</div>}</div></div>}
         {active ? <><div className="row"><Button size="sm" onClick={() => setSp({})}>← New search</Button></div><SearchProgress id={active} onDone={() => searches.reload()} /></> :
           <div className="card"><div className="card-h"><h3>Search criteria</h3>{(icps.data || []).length > 0 && <Select aria-label="Load saved ICP" value={icpId} onChange={(e) => pickIcp(e.target.value)} options={(icps.data || []).map((i) => ({ value: i.id, label: `ICP: ${i.name}` }))} placeholder="Load an ICP…" />}</div>
             <div className="card-b"><div className="form-grid">
@@ -77,7 +86,7 @@ export default function Discovery() {
               <div className="row spread mt"><label className="row small"><input type="checkbox" checked={save} onChange={(e) => setSave(e.target.checked)} /> Save this search for reuse</label>
                 <span className="row"><Button onClick={saveIcp} disabled={!can('leads:write')}>Save as ICP</Button>
                   <Button variant="primary" icon="search" loading={busy} disabled={!canRun || !brave} onClick={run} title={!brave ? 'Search provider not configured' : undefined}>Run discovery</Button></span></div>
-              {!brave && <p className="muted small">Automatic discovery needs a search key - add a free Jina key under Scoring &amp; providers (or <code>BRAVE_SEARCH_API_KEY</code> on a server). Companies already in the CRM or in Lead Intelligence are excluded automatically.</p>}
+              {!keyed && <p className="muted small"><b>No search key set:</b> discovery uses free OpenStreetMap business listings, so enter at least one <b>city</b> (and an industry such as apparel, beauty, furniture). For web-wide discovery add a free Jina key under Scoring &amp; providers. Companies already in the CRM or in Lead Intelligence are excluded automatically.</p>}
             </div></div>}
         <div className="card"><div className="card-h"><h3>Research a specific company</h3></div><div className="card-b">
           <form onSubmit={research} className="row" style={{ alignItems: 'flex-start' }}><div style={{ flex: 1, minWidth: 220 }}><Input aria-label="Company website domain" placeholder="company-website.com" value={domain} onChange={(e) => setDomain(e.target.value)} required /></div>

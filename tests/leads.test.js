@@ -6,6 +6,9 @@ import { extractPage, parseLinkedinListing } from '../server/lib/leads/extract.j
 import { scoreLead, DEFAULT_SETTINGS } from '../server/lib/leads/scoring.js';
 import { validateAiOutput } from '../server/lib/leads/research.js';
 import { buildQueries } from '../server/lib/leads/jobs.js';
+import { parseBriefHeuristic } from '../server/lib/leads/brief.js';
+import { lintEmail } from '../server/lib/leads/deliverability.js';
+import { directoryCandidates, setDirectoryHttp, categoryFilters } from '../server/lib/leads/directories.js';
 
 // Test doubles for the network. They stand in for third-party servers only inside tests; nothing here ships to users.
 const SITES = {
@@ -84,6 +87,29 @@ describe('extraction & scoring', () => {
   it('builds queries from ICP criteria', () => { expect(buildQueries({ industries: ['apparel'], models: ['Ecommerce'], countries: ['United Kingdom'] })[0]).toContain('online store'); });
 });
 
+describe('brief parsing and email deliverability checks', () => {
+  it('understands a plain-English brief', () => {
+    const c = parseBriefHeuristic('ecommerce skincare brands in Leeds, UK running Google Ads');
+    expect(c).toMatchObject({ industries: ['skincare'], models: ['Ecommerce'], cities: ['Leeds'], countryCode: 'GB' }); expect(c.services).toContain('Google Ads management');
+  });
+  it('flags spammy, link-heavy emails without an opt-out and passes a clean one', () => {
+    const bad = lintEmail({ subject: 'FREE AUDIT!!! Act now', body: 'Click here https://a.com https://b.com' });
+    expect(bad.rating).toBe('High spam risk'); expect(bad.issues.join(' ')).toMatch(/opt out/i);
+    const good = lintEmail({ subject: 'A note on BrandCo tracking', body: 'Hi Jane,\n\nI looked at your public website and noticed the Meta pixel runs without GA4. Worth checking whether conversions line up? Eiko Media helps teams with conversion tracking and reporting and I am happy to share a short review.\n\nIf this is not relevant, just let me know and I will not follow up.\n\nBest,\nEiko Media' }, { contact_type: 'direct', verification: 'Verified' });
+    expect(good.rating).toBe('Good');
+  });
+});
+
+describe('key-free directory discovery', () => {
+  it('maps industries to OSM filters and returns only named businesses with websites', async () => {
+    expect(categoryFilters(['apparel']).join()).toContain('clothes');
+    setDirectoryHttp(async (url) => (String(url).includes('nominatim') ? res(200, JSON.stringify([{ osm_type: 'relation', osm_id: 1 }])) : res(200, JSON.stringify({ elements: [{ tags: { name: 'Shoe Hub', website: 'https://www.shoehub.co.uk/store' } }, { tags: { website: 'https://noname.com' } }, { tags: { name: 'No Site' } }] }))));
+    const r = await directoryCandidates({ industries: ['apparel'], cities: ['Leeds'], countries: ['United Kingdom'] }, 10);
+    expect(r).toEqual([expect.objectContaining({ domain: 'shoehub.co.uk', title: 'Shoe Hub' })]);
+    await expect(directoryCandidates({ industries: ['apparel'] })).rejects.toThrow(/city/);
+  });
+});
+
 describe('lead intelligence API', () => {
   let admin, sales, delivery, leadId;
   beforeAll(async () => { admin = await login('admin@eiko-demo.test'); sales = await login('sales@eiko-demo.test'); delivery = await login('delivery@eiko-demo.test'); });
@@ -153,6 +179,7 @@ describe('lead intelligence API', () => {
     const r = await sales.post(`/api/v1/leads/${leadId}/outreach`).send({}); expect(r.status).toBe(201); expect(r.body.data.generated_by).toBe('anthropic');
     setProviderHttp(async () => res(500, '{}'));            // provider outage → template fallback
     const t = await sales.post(`/api/v1/leads/${leadId}/outreach`).send({}); expect(t.body.data.generated_by).toBe('template');
+    expect((await sales.get(`/api/v1/leads/${leadId}`)).body.data.outreach[0].lint.score).toBeGreaterThan(0);
     expect(t.body.data.body).toMatch(/not relevant|opt/i);
     setProviderHttp(async (p) => (p === 'brave' ? res(200, JSON.stringify({ web: { results: braveResults } })) : p === 'hunter' ? res(200, JSON.stringify(hunterBody)) : res(200, JSON.stringify({ content: [{ type: 'text', text: JSON.stringify(claudeBody) }] }))));
   });
@@ -200,7 +227,7 @@ describe('lead intelligence API', () => {
     expect((await sales.post('/api/v1/leads/searches').send({ criteria: { industries: ['x'] }, maxLeads: 9999 })).status).toBe(422);
   });
   it('reports unconfigured providers honestly', async () => {
-    const st = (await sales.get('/api/v1/leads/status')).body.data; expect(st.providers.map((p) => p.id)).toEqual(['brave', 'jina', 'hunter', 'anthropic', 'website']);
+    const st = (await sales.get('/api/v1/leads/status')).body.data; expect(st.providers.map((p) => p.id)).toEqual(['brave', 'osm', 'jina', 'hunter', 'anthropic', 'website']);
     expect(JSON.stringify(st)).not.toMatch(/test-brave|test-hunter|test-anthropic/);    // keys never leave the server
   });
 });

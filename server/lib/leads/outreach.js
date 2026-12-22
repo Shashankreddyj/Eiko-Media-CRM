@@ -16,11 +16,14 @@ export async function draftOutreach(lead, contact, insights) {
       if (typeof j.subject === 'string' && typeof j.body === 'string') return { subject: j.subject.slice(0, 150), body: j.body.slice(0, 2000), generated_by: 'anthropic' };
     } catch { /* fall back to template */ }
   }
-  const lines = picked.map((i) => `- ${i.label === 'Evidence-backed' ? i.title : `Worth checking: ${i.title.charAt(0).toLowerCase()}${i.title.slice(1)}`}${i.sources?.[0] ? ` (${i.sources[0]})` : ''}`);
-  const svc = [...new Set(picked.map((i) => i.service).filter(Boolean))].join(' / ') || 'Google Ads and measurement';
+  const PHRASE = { 'GA4 / GTM audit': 'analytics and tag setup', 'Conversion tracking': 'conversion tracking', 'Performance Max': 'Google Ads performance', 'Server-side tracking': 'server-side tracking', 'Reporting & automation': 'cross-channel reporting', 'Lead-quality optimisation': 'lead quality', 'Google Ads management': 'Google Ads' };
+  const lines = picked.map((i) => `- ${i.label === 'Evidence-backed' ? i.title : `Worth a second look: ${i.title}`}`);
+  const phrases = [...new Set(picked.map((i) => PHRASE[i.service]).filter(Boolean))];
+  const svc = phrases.length ? phrases.join(' and ') : 'Google Ads and measurement';
+  const poss = /s$/i.test(lead.company_name) ? `${lead.company_name}'` : `${lead.company_name}'s`;
   return {
-    subject: `A quick note on ${lead.company_name}'s ${svc.split(' / ')[0].toLowerCase()}`,
-    body: `${hello}\n\nI was looking at ${lead.company_name}'s public website and noticed:\n${lines.join('\n') || '- (no specific observation yet - research needed)'}\n\nEiko Media helps teams with ${svc.toLowerCase()}. Happy to share a short, no-obligation review if useful.\n\n${optOut}\n\nBest,\nEiko Media`,
+    subject: `Quick question about ${poss} ${phrases[0] || 'Google Ads'}`.slice(0, 70),
+    body: `${hello}\n\nI was looking at ${poss} public website and noticed:\n${lines.join('\n') || '- (no specific observation yet - research needed)'}\n\nEiko Media helps teams with ${svc}. If it is useful, I can send a short, no-obligation review of what I saw.\n\n${optOut}\n\nBest,\nEiko Media`,
     generated_by: 'template',
   };
 }

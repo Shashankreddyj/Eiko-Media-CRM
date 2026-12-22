@@ -5,6 +5,7 @@ import { config } from '../../config.js';
 import { normalizeDomain } from '../validate.js';
 import { isConfigured, searchConfigured, webSearch, askClaudeJson, usageThisMonth, ProviderError } from './providers.js';
 import { researchLead, existsInCrm } from './research.js';
+import { directoryCandidates } from './directories.js';
 
 const BLOCK = /(^|\.)(linkedin|facebook|instagram|twitter|x|youtube|tiktok|pinterest|reddit|wikipedia|amazon|ebay|etsy|alibaba|aliexpress|yelp|trustpilot|g2|capterra|clutch|crunchbase|glassdoor|indeed|medium|forbes|techcrunch|bloomberg|reuters|bbc|cnn|nytimes|theguardian|shopify|wordpress|wixsite|blogspot|github|google|bing|yahoo|quora|producthunt|tripadvisor|zoominfo|dnb|apollo|rocketreach|similarweb|builtwith|semrush|ahrefs|hubspot|salesforce)\.[a-z.]+$/i;
 const LISTICLE = /\b(top|best)\s+\d+|\blist of\b|\bdirectory\b|\branking\b|\bcompanies in\b|\bvs\.?\b|\balternatives\b|\bguide\b|\bhow to\b/i;
@@ -39,25 +40,30 @@ export async function runSearch(searchId, userId) {
   const c = JSON.parse(s.criteria || '{}'); const max = Math.min(s.max_leads, config.leads.maxLeadsPerSearch);
   db.prepare("UPDATE ld_searches SET status = 'running', started_at = ?, error = NULL, progress = ? WHERE id = ?").run(now(), JSON.stringify({ step: 'Planning queries', candidates: 0, researched: 0, qualified: 0, skippedExisting: 0, failed: 0, log: [] }), searchId);
   try {
-    if (!searchConfigured()) throw new ProviderError('brave', 'not_configured', 'Discovery needs a web-search provider key (BRAVE_SEARCH_API_KEY on a server, or a free Jina key in the browser edition). You can still add companies by domain.');
-    let queries = buildQueries(c);
-    if (isConfigured('anthropic') && (c.keywords?.length || c.painPoints?.length || c.services?.length)) {
-      try {
-        const j = await askClaudeJson('You write web-search queries that find real company websites. Return ONLY JSON {"queries":[string,...]} with up to 3 additional concise queries. No company names you are not sure exist.', JSON.stringify({ criteria: c, existing: queries }), { maxTokens: 400 });
-        for (const q of (Array.isArray(j.queries) ? j.queries : []).slice(0, 3)) if (typeof q === 'string' && q.length < 160) queries.push(q);
-      } catch (e) { upd(s.id, { log: `AI query expansion skipped: ${e.message}` }); }
-    }
-    upd(s.id, { step: 'Searching', queries: queries.length });
     const candidates = new Map();
-    for (const q of queries) {
-      if (state.cancel) break;
-      let res; try { res = await webSearch(q, { count: 15, country: c.countryCode }); } catch (e) { if (e.code === 'budget_exceeded' || e.code === 'unauthorized') throw e; upd(s.id, { log: `Search failed (${q}): ${e.message}` }); continue; }
-      for (const r of res) {
-        const d = rootDomain(r.url); if (!d || BLOCK.test(d) || LISTICLE.test(r.title)) continue;
-        if (!candidates.has(d)) candidates.set(d, { domain: d, title: r.title, url: r.url });
+    if (searchConfigured()) {
+      let queries = buildQueries(c);
+      if (isConfigured('anthropic') && (c.keywords?.length || c.painPoints?.length || c.services?.length)) {
+        try {
+          const j = await askClaudeJson('You write web-search queries that find real company websites. Return ONLY JSON {"queries":[string,...]} with up to 3 additional concise queries. No company names you are not sure exist.', JSON.stringify({ criteria: c, existing: queries }), { maxTokens: 400 });
+          for (const q of (Array.isArray(j.queries) ? j.queries : []).slice(0, 3)) if (typeof q === 'string' && q.length < 160) queries.push(q);
+        } catch (e) { upd(s.id, { log: `AI query expansion skipped: ${e.message}` }); }
       }
+      upd(s.id, { step: 'Searching', queries: queries.length });
+      for (const q of queries) {
+        if (state.cancel) break;
+        let res; try { res = await webSearch(q, { count: 15, country: c.countryCode }); } catch (e) { if (e.code === 'budget_exceeded' || e.code === 'unauthorized') throw e; upd(s.id, { log: `Search failed (${q}): ${e.message}` }); continue; }
+        for (const r of res) {
+          const d = rootDomain(r.url); if (!d || BLOCK.test(d) || LISTICLE.test(r.title)) continue;
+          if (!candidates.has(d)) candidates.set(d, { domain: d, title: r.title, url: r.url });
+        }
+        upd(s.id, { candidates: candidates.size });
+        if (candidates.size >= max * 3) break;
+      }
+    } else {
+      upd(s.id, { step: 'Searching OpenStreetMap business listings' });
+      for (const d of await directoryCandidates(c, max * 3)) if (!BLOCK.test(d.domain)) candidates.set(d.domain, d);
       upd(s.id, { candidates: candidates.size });
-      if (candidates.size >= max * 3) break;
     }
     // exclude what we already hold
     const todo = []; let skipped = 0;

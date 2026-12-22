@@ -16,6 +16,8 @@ import { SERVICES, DEFAULT_SETTINGS, getScoringSettings, categorise, CRITERIA_LA
 import { researchLead, findDuplicates, existsInCrm } from '../lib/leads/research.js';
 import { startSearch, cancelSearch, isRunning, buildQueries } from '../lib/leads/jobs.js';
 import { draftOutreach, insightsWithSources } from '../lib/leads/outreach.js';
+import { lintEmail } from '../lib/leads/deliverability.js';
+import { parseBrief } from '../lib/leads/brief.js';
 
 const r = Router();
 const CRM_STATUSES = ['New', 'Reviewed', 'Contacted', 'Meeting', 'Opportunity', 'Won', 'Lost'];
@@ -103,10 +105,15 @@ r.delete('/icps/:id', requirePerm('leads:write'), wrap(async (req, res) => {
   audit(req, 'leads.icp_delete', 'ld_icp', iid); ok(res, { deleted: true });
 }));
 
+// ---------- plain-English brief -> criteria ----------
+r.post('/brief', requirePerm('leads:research'), wrap(async (req, res) => {
+  const d = parse(z.object({ text: reqStr(600) }), req.body); ok(res, await parseBrief(d.text));
+}));
+
 // ---------- searches ----------
 const searchSchema = z.object({ name: reqStr(120).optional(), criteria, icp_id: id().optional(), maxLeads: z.coerce.number().int().min(1).max(config.leads.maxLeadsPerSearch).default(20), save: z.boolean().default(false) });
 const withProgress = (s) => ({ ...s, criteria: j(s.criteria, {}), progress: j(s.progress, {}) });
-const braveOn = () => searchConfigured();
+const braveOn = () => true; // a key-free directory source is always available as a fallback
 r.get('/searches', requirePerm('leads:read'), wrap(async (req, res) => {
   const saved = req.query.saved === '1';
   ok(res, db.prepare(`SELECT s.*, u.name created_by_name, (SELECT COUNT(*) FROM ld_leads l WHERE l.search_id = s.id) lead_count FROM ld_searches s LEFT JOIN users u ON u.id = s.created_by ${saved ? 'WHERE s.saved = 1' : ''} ORDER BY s.id DESC LIMIT 100`).all().map(withProgress));
@@ -188,6 +195,7 @@ const LEAD_SELECT = `SELECT l.*, u.name assigned_name,
   ${BEST('full_name')} dm_name, ${BEST('job_title')} dm_title,
   ${BEST('email', 'AND c.email IS NOT NULL')} dm_email, ${BEST('verification', 'AND c.email IS NOT NULL')} dm_email_verification, ${BEST('contact_type', 'AND c.email IS NOT NULL')} dm_email_type,
   ${BEST('phone', 'AND c.phone IS NOT NULL')} dm_phone, ${BEST('linkedin_url', 'AND c.linkedin_url IS NOT NULL')} dm_linkedin,
+  (SELECT title FROM ld_insights i WHERE i.lead_id = l.id AND i.review != 'rejected' ORDER BY CASE i.label WHEN 'Evidence-backed' THEN 0 WHEN 'Probable' THEN 1 ELSE 2 END, i.id LIMIT 1) top_insight,
   (SELECT COUNT(*) FROM ld_insights i WHERE i.lead_id = l.id AND i.review != 'rejected') insight_count
   FROM ld_leads l LEFT JOIN users u ON u.id = l.assigned_to`;
 const shape = (l) => ({ ...l, recommended_services: j(l.recommended_services, []), tech: j(l.tech, []), score_breakdown: undefined });
@@ -263,7 +271,7 @@ r.get('/:id', requirePerm('leads:read'), wrap(async (req, res) => {
   const dups = findDuplicates({ domain: l.domain, name: l.company_name, leadId: l.id, emails: contacts.map((c) => c.email).filter(Boolean) });
   const freshDays = l.last_researched_at ? Math.floor((Date.now() - Date.parse(l.last_researched_at)) / 864e5) : null;
   ok(res, { lead: { ...shape(l), score_breakdown: j(l.score_breakdown, { breakdown: [] }) }, evidence, contacts, insights: insightsWithSources(l.id), duplicates: dups, freshnessDays: freshDays,
-    outreach: db.prepare('SELECT o.*, u.name created_by_name FROM ld_outreach o LEFT JOIN users u ON u.id = o.created_by WHERE o.lead_id = ? ORDER BY o.id DESC').all(l.id),
+    outreach: db.prepare('SELECT o.*, u.name created_by_name FROM ld_outreach o LEFT JOIN users u ON u.id = o.created_by WHERE o.lead_id = ? ORDER BY o.id DESC').all(l.id).map((o) => ({ ...o, lint: lintEmail(o, o.contact_id ? contacts.find((c) => c.id === o.contact_id) : null), to: (o.contact_id && contacts.find((c) => c.id === o.contact_id)?.email) || null })),
     runs: db.prepare('SELECT * FROM ld_runs WHERE lead_id = ? ORDER BY id DESC LIMIT 20').all(l.id).map((x) => ({ ...x, details: j(x.details, []) })) });
 }));
 
