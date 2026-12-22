@@ -1,7 +1,7 @@
 // Key-free web search: reads DuckDuckGo's HTML results through the free Jina page reader (CORS-friendly, so it also works in the browser edition).
 const READER = 'https://r.jina.ai/';
 let httpImpl = null; export const setSearchHttp = (fn) => { httpImpl = fn; };
-const get = (url, init) => (httpImpl ? httpImpl(url, init) : fetch(url, { ...init, signal: AbortSignal.timeout(45000) }));
+const get = (url, init) => (httpImpl ? httpImpl(url, init) : fetch(url, { ...init, signal: AbortSignal.timeout(20000) }));
 const decode = (s) => s.replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16))).replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n))).replace(/&amp;/g, '&').replace(/&apos;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
 
 /** Pure: pulls [{url,title}] out of a DuckDuckGo HTML results page. */

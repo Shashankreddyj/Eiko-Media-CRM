@@ -87,7 +87,7 @@ async function pageSet(domain) {
   for (const base of [`https://${domain}/`, `https://www.${domain}/`, `http://${domain}/`]) {
     const r = await fetchPage(base); tried.push(r);
     if (r.ok) { pages.push({ ...r, role: 'home' }); break; }
-    if (r.blocked) break;
+    if (r.blocked || /timeout|aborted|timed out/i.test(r.error || '')) break;
   }
   return { pages, tried };
 }
@@ -119,6 +119,7 @@ export async function researchLead({ domain: rawDomain, name, hint = {}, icp = {
       extracted = extractPage(home.html, home.url);
       const wanted = [extracted.links.contact, extracted.links.team || extracted.links.about, extracted.links.careers].filter(Boolean);
       for (const u of [...new Set(wanted)].slice(0, 3)) {
+        if (Date.now() - Date.parse(started) > 30000) break; // keep each lead quick
         try { if (new URL(u).hostname.replace(/^www\./, '') !== domain) continue; } catch { continue; }
         const r = await fetchPage(u);
         if (r.blocked) robotsBlocked = true;

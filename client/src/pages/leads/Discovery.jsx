@@ -42,7 +42,7 @@ export default function Discovery() {
   useTitle('Lead discovery'); const { can } = useAuth(); const toast = useToast(); const nav = useNavigate(); const [confirm, node] = useConfirm();
   const [sp, setSp] = useSearchParams(); const active = Number(sp.get('search')) || null;
   const st = useLeadStatus(); const icps = useFetch(() => get('/leads/icps'), []); const searches = useFetch(() => get('/leads/searches'), []);
-  const [f, setF] = useState(EMPTY); const [icpId, setIcpId] = useState(''); const [max, setMax] = useState(20); const [save, setSave] = useState(true); const [busy, setBusy] = useState(false); const [err, setErr] = useState('');
+  const [f, setF] = useState(EMPTY); const [icpId, setIcpId] = useState(''); const [max, setMax] = useState(10); const [save, setSave] = useState(true); const [busy, setBusy] = useState(false); const [err, setErr] = useState('');
   const [brief, setBrief] = useState(''); const [bbusy, setBbusy] = useState(false); const [berr, setBerr] = useState(''); const [understood, setUnderstood] = useState(null);
   const [domain, setDomain] = useState(''); const [dbusy, setDbusy] = useState(false); const [derr, setDerr] = useState('');
   const set = (k) => (e) => setF((s) => ({ ...s, [k]: e?.target ? e.target.value : e }));

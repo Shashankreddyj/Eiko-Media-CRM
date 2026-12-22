@@ -63,7 +63,7 @@ export async function runSearch(searchId, userId) {
       }
     } else {
       // No key: search the web through the free page reader, then add OpenStreetMap listings if a city was given.
-      const queries = buildQueries(c).slice(0, 5);
+      const queries = buildQueries(c).slice(0, 3);
       upd(s.id, { step: 'Searching the web', queries: queries.length });
       let webErr = '';
       for (const q of queries) {

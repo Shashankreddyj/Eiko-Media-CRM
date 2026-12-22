@@ -15,11 +15,11 @@ export function assertPublicUrl(u) {
 let httpImpl = null;
 export const setWebFetch = (fn) => { httpImpl = fn; };
 
-async function read(url, { html = true } = {}) {
+async function read(url, { html = true, timeout = L.fetchTimeoutMs } = {}) {
   const headers = { Accept: 'text/plain' };
   if (html) headers['X-Return-Format'] = 'html';
   if (L.jinaKey) headers.Authorization = `Bearer ${L.jinaKey}`;
-  const res = httpImpl ? await httpImpl(url) : await fetch(`https://r.jina.ai/${url}`, { headers, signal: AbortSignal.timeout(L.fetchTimeoutMs) });
+  const res = httpImpl ? await httpImpl(url) : await fetch(`https://r.jina.ai/${url}`, { headers, signal: AbortSignal.timeout(timeout) });
   const body = String(await res.text()).slice(0, L.maxPageBytes);
   return { status: res.status, body };
 }
@@ -28,7 +28,7 @@ const robotsCache = new Map();
 async function robotsFor(origin) {
   const hit = robotsCache.get(origin); if (hit && Date.now() - hit.at < 3600e3) return hit.groups;
   let groups = [];
-  try { const r = await read(`${origin}/robots.txt`, { html: false }); if (r.status < 400) groups = parseRobots(r.body); } catch { groups = []; }
+  try { const r = await read(`${origin}/robots.txt`, { html: false, timeout: 6000 }); if (r.status < 400) groups = parseRobots(r.body); } catch { groups = []; }
   robotsCache.set(origin, { at: Date.now(), groups }); return groups;
 }
 export const clearRobotsCache = () => robotsCache.clear();
