@@ -1,7 +1,7 @@
 // Vite plugin: when building the browser-only edition (VITE_LOCAL=true) swap Node-specific modules for browser shims
 // so the exact same server route code runs client-side.
 import path from 'node:path';
-const here = (f) => path.resolve(import.meta.dirname, 'src/local', f);
+const here = (f) => path.resolve(import.meta.dirname, 'src/local', f).replace(/\\/g, '/');
 const root = path.resolve(import.meta.dirname, '..');
 const BUILTINS = { 'node:path': 'path.js', 'node:fs': 'fs.js', 'node:crypto': 'crypto.js', express: 'express.js', multer: 'multer.js', 'dotenv/config': 'empty.js' };
 const FILES = { 'server/config.js': 'config.js', 'server/logger.js': 'logger.js', 'server/db/index.js': 'db.js', 'server/lib/mailer.js': 'mailer.js', 'server/middleware/security.js': 'security.js' };

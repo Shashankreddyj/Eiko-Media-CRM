@@ -9,7 +9,16 @@ export function bootLocalBackend() {
   return (ready ??= (async () => {
     const { fresh } = await initLocalDb();
     migrate(); seedLookups();
-    if (fresh) await seedDemo();
+    // Seed whenever there are no users (also repairs a half-seeded database left by an interrupted first run).
+    if (!db.prepare('SELECT 1 AS x FROM users LIMIT 1').get()) {
+      if (!fresh) {
+        db.exec('PRAGMA foreign_keys = OFF');
+        for (const { name } of db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name <> 'schema_migrations'").all()) db.exec(`DELETE FROM "${name}"`);
+        db.exec('PRAGMA foreign_keys = ON');
+        seedLookups();
+      }
+      await seedDemo();
+    }
     schedule();
   })());
 }

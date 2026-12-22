@@ -22,7 +22,7 @@ export async function api(path, { method = 'GET', body, form, query, raw } = {})
   if (form) payload = form; else if (body !== undefined) { headers['Content-Type'] = 'application/json'; payload = JSON.stringify(body); }
   let res;
   try { res = await doFetch(`${API_BASE}/api/v1${path}${qs}`, { method, headers, body: payload, credentials: TOKEN_MODE ? 'omit' : 'same-origin' }); }
-  catch { throw new ApiError(0, { error: { message: 'Network error – check your connection and try again.' } }); }
+  catch (e) { console.error("[api]", e); throw new ApiError(0, { error: { message: 'Network error – check your connection and try again.' } }); }
   if (raw) { if (!res.ok) throw new ApiError(res.status, await res.json().catch(() => null)); return res; }
   const json = await res.json().catch(() => null);
   if (!res.ok) {
