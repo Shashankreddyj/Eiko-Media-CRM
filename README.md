@@ -1,3 +1,13 @@
+---
+title: Eiko Media CRM
+emoji: 📇
+colorFrom: indigo
+colorTo: purple
+sdk: docker
+app_port: 3000
+pinned: false
+---
+
 # Eiko Media CRM
 
 A production-ready CRM for Eiko Media with two separated workspaces:
