@@ -18,6 +18,24 @@ A production-ready CRM for Eiko Media with two separated workspaces:
 Opening the deployed URL launches the working CRM sign-in page directly (the Node server serves the built web app and the API from one origin).
 
 
+
+## Lead Generation & Intelligence module
+
+Sidebar -> **Lead Intelligence** (admin and sales roles). Implements the Lead Generation & Intelligence PRD on the real server; it is **not available in the GitHub Pages browser demo** (that page explains why: provider keys must stay on a server).
+
+**What it does**
+- *Discovery*: ICP-driven web search (Brave Search API) -> candidate domains -> removes directories/listicles/social profiles -> skips companies already in the CRM or already researched -> researches the rest. You can also research any company by domain.
+- *Research* (per company, robots.txt respected, SSRF-safe fetcher, no login/CAPTCHA circumvention): reads home/contact/about/careers pages, detects GA4/GTM/Ads/Meta/TikTok/LinkedIn/Bing tags, ecommerce platform, consent tooling, forms, hiring signals, public emails/phones/WhatsApp.
+- *Evidence model*: every fact is stored with its source URL and retrieval time. Findings are labelled **Evidence-backed / Probable / Hypothesis to Validate**; rule-based findings cite the observations behind them, and AI-generated findings are validated server-side - any claim that cites no real evidence is automatically downgraded to a hypothesis. Absence of a tag is never presented as confirmed.
+- *Contacts*: direct decision-makers (Hunter, JSON-LD founders, public LinkedIn search listings) are ranked above generic inboxes. **Verified** is only set when Hunter reports a deliverable address; everything else is **Unverified** or **Not Found**. Editing an address clears "verified". Opt-out/delete per contact.
+- *Scoring* (0-100): eight weighted criteria, configurable weights/thresholds (admin), score breakdown shown per lead; unreadable sites cannot qualify.
+- *Workflow*: filter/sort/paginate, bulk assign/status/add-to-CRM/re-research/delete, edit/approve/reject findings, mark incorrect, re-research, outreach drafts (grounded in findings, opt-out line, nothing is sent), add to CRM (company + contacts + activity) and create follow-up tasks, CSV/XLSX export (formula-injection safe), saved searches and ICPs, research history, duplicate detection (domain/name/contact vs. leads and CRM).
+- *Controls*: provider keys only in server env (never in DB/API/browser), monthly call budget with hard stop, per-user hourly limits, usage tracking, audit log of searches/enrichment/exports/CRM changes.
+
+**Setup**: set `BRAVE_SEARCH_API_KEY` (discovery), `HUNTER_API_KEY` (verified emails) and `ANTHROPIC_API_KEY` (profiling/outreach) as server environment variables - see `.env.example`. Each is optional; without them the module still researches companies you enter by domain using public pages, and shows which providers are unconfigured.
+
+**Not included, deliberately**: scraping LinkedIn, Meta/Google ad-library access (need separate partner access), CAPTCHA/login bypass, guessing email addresses, estimating ad spend. Respect GDPR/CAN-SPAM/PECR when contacting prospects; contacts store their public source and lawful-basis note.
+
 ## Live link on GitHub Pages (no server, no cost)
 
 `https://shashankreddyj.github.io/Eiko-Media-CRM/` opens the full CRM directly.

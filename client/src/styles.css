@@ -77,3 +77,12 @@ th.sortable{cursor:pointer;user-select:none}th.sortable:hover{color:var(--ink)}t
 @media (max-width:640px){.g2,.g4,.form-grid{grid-template-columns:1fr}.kv{grid-template-columns:1fr}.toolbar .input,.toolbar .select{flex:1;min-width:120px}.hide-sm{display:none}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media print{.side,.top,.actions,.toolbar{display:none}.shell{display:block}}
+
+/* Lead Intelligence */
+.ring{position:relative;display:inline-grid;place-items:center;flex:none}.ring svg{position:absolute;inset:0}.ring b{font-size:20px}
+.chip{border:1px solid var(--line);background:#fff;border-radius:99px;padding:5px 12px;font-size:13px;cursor:pointer;color:var(--ink2,#334155)}.chip.on{background:var(--brand);border-color:var(--brand);color:#fff}.chip:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.linkbtn{background:none;border:0;padding:0;color:var(--brand);cursor:pointer;text-align:left}.linkbtn:hover{text-decoration:underline}
+.srcs{display:inline-flex;gap:8px;flex-wrap:wrap}.srcs a{display:inline-flex;align-items:center;gap:3px;font-size:12px;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bulkbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 18px;background:var(--brand-l,#eef2ff);border-bottom:1px solid var(--line2)}
+.leads tr.flagged td{background:#fff7f7}.small{font-size:12.5px}.mono{font-family:ui-monospace,Menlo,Consolas,monospace;word-break:break-all}
+.alert.info{background:#eff6ff;color:#1d4ed8}.alert.warn{background:var(--warn-l);color:var(--warn)}.list.stack li{display:block}

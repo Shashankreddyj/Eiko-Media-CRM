@@ -9,6 +9,7 @@ seedLookups();
 await bootstrapAdmin();
 if (config.seedDemo) { const { seedDemo } = await import('./scripts/demo-data.js'); await seedDemo(); }
 cleanupExpired();
+const { markInterrupted } = await import('./lib/leads/jobs.js'); markInterrupted();
 setInterval(cleanupExpired, 60 * 60 * 1000).unref();
 
 const app = createApp();

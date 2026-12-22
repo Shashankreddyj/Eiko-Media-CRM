@@ -7,7 +7,8 @@ export const ROLE_LABELS = {
 };
 
 const SALES = ['companies:read', 'companies:write', 'contacts:read', 'contacts:write', 'research:write', 'activities:write',
-  'tasks:read', 'tasks:write', 'clients:read', 'projects:read', 'shares:manage', 'reports:read', 'export:run', 'import:run', 'users:list', 'lookups:read', 'lookups:write'];
+  'tasks:read', 'tasks:write', 'clients:read', 'projects:read', 'shares:manage', 'reports:read', 'export:run', 'import:run', 'users:list', 'lookups:read', 'lookups:write',
+  'leads:read', 'leads:write', 'leads:research', 'leads:export'];
 const DELIVERY = ['companies:read', 'contacts:read', 'tasks:read', 'tasks:write', 'clients:read', 'projects:read', 'projects:write',
   'reports:read', 'export:run', 'users:list', 'lookups:read'];
 

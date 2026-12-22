@@ -25,6 +25,7 @@ import dashboardRoutes from './routes/dashboard.js';
 import reportRoutes from './routes/reports.js';
 import importRoutes from './routes/import.js';
 import settingsRoutes from './routes/settings.js';
+import leadRoutes from './routes/leads.js';
 import { requireInternal } from './middleware/auth.js';
 
 export function createApp() {
@@ -68,6 +69,7 @@ export function createApp() {
   api.use('/clients', requireInternal, clientRoutes);
   api.use('/projects', requireInternal, projectRoutes);
   api.use('/users', requireInternal, userRoutes);
+  api.use('/leads', requireInternal, leadRoutes);
   api.use('/dashboard', dashboardRoutes);
   api.use('/reports', reportRoutes);
   api.use('/import', importRoutes);

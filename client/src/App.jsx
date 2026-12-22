@@ -1,3 +1,4 @@
+import { LOCAL } from './api.js';
 import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { useAuth } from './auth.jsx';
@@ -20,6 +21,13 @@ const Reports = L(() => import('./pages/Reports.jsx'));
 const Users = L(() => import('./pages/Users.jsx'));
 const Settings = L(() => import('./pages/Settings.jsx'));
 const AuditLog = L(() => import('./pages/AuditLog.jsx'));
+const LeadsDashboard = L(() => import('./pages/leads/LeadsDashboard.jsx'));
+const Discovery = L(() => import('./pages/leads/Discovery.jsx'));
+const LeadList = L(() => import('./pages/leads/LeadList.jsx'));
+const LeadProfile = L(() => import('./pages/leads/LeadProfile.jsx'));
+const LeadSettings = L(() => import('./pages/leads/LeadSettings.jsx'));
+const LeadHistory = L(() => import('./pages/leads/LeadSettings.jsx').then((m) => ({ default: m.LeadHistory })));
+const LeadsLocal = L(() => import('./pages/leads/LeadsLocal.jsx'));
 const Account = L(() => import('./pages/Account.jsx'));
 const PortalDashboard = L(() => import('./portal/PortalDashboard.jsx'));
 const PortalRecords = L(() => import('./portal/PortalRecords.jsx'));
@@ -59,6 +67,9 @@ export default function App() {
             <Route path="projects" element={<Lz><Projects /></Lz>} />
             <Route path="projects/:id" element={<Lz><ProjectDetail /></Lz>} />
             <Route path="reports" element={<Lz><Reports /></Lz>} />
+            {can('leads:read') && (LOCAL ? <Route path="leads/*" element={<Lz><LeadsLocal /></Lz>} /> : (<>
+              <Route path="leads" element={<Lz><LeadsDashboard /></Lz>} /><Route path="leads/discover" element={<Lz><Discovery /></Lz>} /><Route path="leads/results" element={<Lz><LeadList /></Lz>} />
+              <Route path="leads/history" element={<Lz><LeadHistory /></Lz>} /><Route path="leads/settings" element={<Lz><LeadSettings /></Lz>} /><Route path="leads/:id" element={<Lz><LeadProfile /></Lz>} /></>))}
             {can('users:manage') && <Route path="users" element={<Lz><Users /></Lz>} />}
             {can('audit:read') && <Route path="audit" element={<Lz><AuditLog /></Lz>} />}
             {can('lookups:read') && <Route path="settings" element={<Lz><Settings /></Lz>} />}

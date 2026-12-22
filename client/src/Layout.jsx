@@ -5,6 +5,7 @@ import { Icon, initials, Button } from './ui.jsx';
 
 const INTERNAL = [
   ['', 'Dashboard', 'home'], ['companies', 'Companies', 'building'], ['contacts', 'Contacts', 'users'], ['pipeline', 'Pipeline', 'kanban'], ['tasks', 'Tasks & follow-ups', 'check'],
+  ['sec', 'Prospecting', null, 'leads:read'], ['leads', 'Lead Intelligence', 'target', 'leads:read'], ['leads/results', 'Lead results', 'search', 'leads:read'],
   ['sec', 'Delivery'], ['clients', 'Client accounts', 'briefcase'], ['projects', 'Projects', 'folder'],
   ['sec', 'Insights'], ['reports', 'Reports & export', 'chart'],
 ];
@@ -16,13 +17,13 @@ export default function Layout() {
   const [open, setOpen] = useState(false);
   const loc = useLocation();
   useEffect(() => setOpen(false), [loc.pathname]);
-  const items = [...(isClient ? CLIENT : INTERNAL)];
+  const items = [...(isClient ? CLIENT : INTERNAL)].filter((i) => !i[3] || can(i[3]));
   if (isClient && can('portal:users')) items.push(['team', 'Our team', 'users']);
   const admin = [];
   if (can('users:manage')) admin.push(['users', 'Users & roles', 'shield']);
   if (can('audit:read')) admin.push(['audit', 'Audit log', 'file']);
   if (can('lookups:read')) admin.push(['settings', 'Settings', 'settings']);
-  const link = ([to, label, icon]) => to === 'sec' ? <div className="nav-sec" key={label}>{label}</div> : (<NavLink key={to} to={'/' + to} end={to === ''} className={({ isActive }) => (isActive ? 'active' : '')}><Icon n={icon} />{label}</NavLink>);
+  const link = ([to, label, icon]) => to === 'sec' ? <div className="nav-sec" key={label}>{label}</div> : (<NavLink key={to} to={'/' + to} end={to === '' || to === 'leads'} className={({ isActive }) => (isActive ? 'active' : '')}><Icon n={icon} />{label}</NavLink>);
   return (<>
     <a className="skip" href="#main">Skip to content</a>
     <div className="shell">
